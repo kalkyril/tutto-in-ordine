@@ -51,6 +51,7 @@ module.exports = function registra({ handle, changed, changedRows, onSettings, g
     return r
   })
   handle('db:list', (t, where, order, limite) => db.list(t, where || {}, order || 'id DESC', limite))
+  handle('db:indicePrompt', () => db.getDb().prepare('SELECT id, titolo, descrizione FROM prompt').all())
   handle('db:righe', (t, ids) => {
     if (!['anagrafica', 'pratiche'].includes(t) || !Array.isArray(ids) || !ids.every(id => Number.isSafeInteger(id) && id > 0)) throw new Error('Selezione di righe non valida')
     return db.getDb().prepare(`SELECT * FROM ${t} WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids))

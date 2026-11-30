@@ -12,6 +12,26 @@ const docfile = require('../docfile')
 
 module.exports = function registra({ handle, changed, getWindow }) {
   handle('pdf:preview', (html, pagina, alta) => require('../pdf-preview').previewPdf(html, pagina, alta === true))
+  handle('pratica:esportaArchivio', async (righe, anno) => {
+    const dati = require('../archivio-xlsx').creaArchivio(righe)
+    const suffisso = typeof anno === 'string' && /^\d{4}$/.test(anno) ? '-' + anno : ''
+    const r = await dialog.showSaveDialog(getWindow(), {
+      title: 'Salva archivio Excel', buttonLabel: 'Salva archivio',
+      defaultPath: path.join(app.getPath('documents'), `TIO-Archivio${suffisso}.xlsx`),
+      filters: [{ name: 'Cartella di lavoro Excel', extensions: ['xlsx'] }],
+      properties: ['createDirectory', 'showOverwriteConfirmation'],
+    })
+    if (r.canceled || !r.filePath) return null
+    const dest = /\.xlsx$/i.test(r.filePath) ? r.filePath : r.filePath + '.xlsx'
+    const temporaneo = path.join(path.dirname(dest), `.tio-${require('node:crypto').randomUUID()}.tmp`)
+    try {
+      await fs.promises.writeFile(temporaneo, dati, { flag: 'wx', mode: 0o600 })
+      await fs.promises.rename(temporaneo, dest)
+    } finally {
+      await fs.promises.rm(temporaneo, { force: true }).catch(() => {})
+    }
+    return dest
+  })
   handle('ics:export', async (praticaId) => {
     const r = await dialog.showSaveDialog(getWindow(), {
       title: 'Esporta calendario', defaultPath: path.join(app.getPath('documents'), praticaId ? 'pratica.ics' : 'TIO-agenda.ics'),
@@ -92,7 +112,7 @@ module.exports = function registra({ handle, changed, getWindow }) {
     })
     if (conf.response !== 1) return null
     const res = backup.restore(r.filePaths[0], String(password || ''))
-    changed('anagrafica', 'pratiche', 'scadenze', 'todos', 'note', 'documenti', 'link', 'ore', 'spese', 'parcelle', 'notifiche', 'settings', 'calendari', 'eventi_esterni', 'cronologia')
+    changed('anagrafica', 'pratiche', 'scadenze', 'todos', 'note', 'documenti', 'link', 'ore', 'spese', 'parcelle', 'notifiche', 'settings', 'calendari', 'eventi_esterni', 'cronologia', 'prompt')
     return res
   })
 }

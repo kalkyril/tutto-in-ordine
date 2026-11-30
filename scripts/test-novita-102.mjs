@@ -93,9 +93,9 @@ try {
   const ora = db.save('ore', { pratica_id: pr.id, data: '2026-11-09', minuti: 90, descrizione: 'Sopralluogo', tariffa_oraria: 0, tariffa_da_decidere: 1 })
   assert.equal(ora.tariffa_da_decidere, 1)
   assert.ok(db.getDb().prepare('PRAGMA table_info(costi)').all().some((c) => c.name === 'contabile'))
-  assert.equal(db.getDb().prepare('PRAGMA user_version').get().user_version, 6)
+  assert.equal(db.getDb().prepare('PRAGMA user_version').get().user_version, db.SCHEMA_VERSION)
   db.close()
-  ok('archivio: titolo, SDI, recapiti, ruolo collaboratore, tariffa da decidere e contabile; schema 6')
+  ok('archivio: titolo, SDI, recapiti, ruolo collaboratore, tariffa da decidere e contabile')
 
   // ---------- Comprimi PDF
   const { PDFDocument, StandardFonts } = require('pdf-lib')

@@ -66,7 +66,7 @@ function attach({ getWindow, db }) {
       for (const nav of ['Panoramica', 'Pratiche', 'Agenda', 'Compiti', 'Anagrafica', 'Collegamenti']) { await clickText('.nav-item', nav); await sleep(600) }
       await clickText('.nav-item', 'Pratiche'); await setVal('.search-box input', 'img src'); await sleep(300)
       await js(`document.querySelector('.pcard h2').click()`); await sleep(500)
-      for (const tab of ['Panoramica', 'Compiti', 'Scadenze', 'Note']) { await clickText('.tabs button', tab); await sleep(300) }
+      for (const tab of ['Panoramica', 'Compiti', 'Scadenze', 'Descrizione']) { await clickText('.tabs button', tab); await sleep(300) }
       check('testo ostile: nessun codice eseguito (img onerror / script) in nessuna pagina', (await js('window.__xss')) === undefined)
       check('testo ostile: il testo compare letteralmente, senza elementi iniettati', (await text()).includes('<img src=x') && (await js(`document.querySelectorAll('img[src="x"]').length`)) === 0)
 

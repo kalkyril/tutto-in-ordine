@@ -1,6 +1,8 @@
 import { usePagination } from '../components/Pagination'
 import { useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDown, ArrowUp, CheckSquare, FolderPlus, LayoutGrid, List, Columns3, Search, Star, FolderOpen } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowUp, CheckSquare, FolderPlus, LayoutGrid, List, Columns3, Search, Star, FolderOpen, Archive } from 'lucide-react'
+import { ArchivioPratiche } from '../components/ArchivioPratiche'
+import { ordinePratiche } from '../lib/ordinamenti'
 import { api } from '../api'
 import { useData } from '../store'
 import { useNav } from '../nav'
@@ -26,6 +28,8 @@ export default function Pratiche() {
   // file rilasciati su una pratica dell'elenco: vengono collegati a quella pratica (come gli allegati di una email)
   const zona = useZonaPratiche(async (id, paths) => { const r = await run(() => api.addDocumentiPaths(id, paths)); if (r) toast(`${r.length === 1 ? '1 file collegato' : `${r.length} file collegati`} a «${pratiche.find((x) => x.id === id)?.titolo || 'pratica'}»`) })
   const L = settings.etichette
+  const forense = settings.profilo === 'avvocato'
+  const [archivio, setArchivio] = useState(false)
   const [view, setViewS] = useState<View>(() => loadPref<View>('pratiche.view', 'schede'))
   const setView = (v: View) => { setViewS(v); savePref('pratiche.view', v) }
   const [q, setQState] = useState(() => loadPref<string>('pratiche.q', ''))
@@ -35,7 +39,7 @@ export default function Pratiche() {
   const [tipo, setTipoState] = useState(() => loadPref<string>('pratiche.tipo', ''))
   const setTipo = (value: string) => { setTipoState(value); savePref('pratiche.tipo', value) }
   const [sort, setSortState] = useState(() => loadPref<string>('pratiche.sort', 'recenti'))
-  const setSort = (value: string) => { setSortState(value); savePref('pratiche.sort', value) }
+  const setSort = (value: string) => { setCol(null); setSortState(value); savePref('pratiche.sort', value) }
   // ordinamento cliccando le intestazioni dell'elenco (ha la precedenza sul menu «Ordina»); selezione multipla per le azioni di gruppo
   const [col, setCol] = useState<{ k: string; dir: 1 | -1 } | null>(null)
   const [sel, setSel] = useState<Set<number>>(new Set())
@@ -52,17 +56,17 @@ export default function Pratiche() {
       return true
     })
     const next = (p: Pratica) => stats.get(p.id)?.nextScad?.data_ora || '9999'
-    if (sort === 'titolo') r = [...r].sort((a, b) => a.titolo.localeCompare(b.titolo))
+    if (sort === 'titolo') r.sort(ordinePratiche(forense, anagraficaById))
     else if (sort === 'scadenza') r = [...r].sort((a, b) => next(a).localeCompare(next(b)))
     else if (sort === 'priorita') r = [...r].sort((a, b) => (b.priorita ?? 1) - (a.priorita ?? 1))
     else if (sort === 'numero') r = [...r].sort((a, b) => (b.numero || '').localeCompare(a.numero || ''))
-    r = [...r].sort((a, b) => b.preferita - a.preferita)
+    if (sort !== 'titolo') r.sort((a, b) => b.preferita - a.preferita)
     if (col && view === 'elenco') {
       const chiave = (p: Pratica): string => col.k === 'numero' ? p.numero || '' : col.k === 'titolo' ? p.titolo : col.k === 'cliente' ? anagraficaById.get(p.cliente_id ?? -1)?.denominazione || '' : col.k === 'tipo' ? p.tipo || '' : col.k === 'stato' ? p.stato || '' : next(p)
       r = [...r].sort((a, b) => col.dir * chiave(a).localeCompare(chiave(b), 'it', { numeric: true, sensitivity: 'base' }))
     }
     return r
-  }, [pratiche, q, stato, tipo, sort, col, view, stats, chiuse, anagraficaById])
+  }, [pratiche, q, stato, tipo, sort, col, view, stats, chiuse, anagraficaById, forense])
   const { visible, controls } = usePagination(rows, JSON.stringify([q, stato, tipo, sort, col, view]))
   const [limits, setLimits] = useState<Record<string, number>>({})
   const selezionate = useMemo(() => rows.filter((p) => sel.has(p.id)), [rows, sel])
@@ -99,7 +103,7 @@ export default function Pratiche() {
   return (
     <div className="page">
       <PageHeader title={L.pratiche} subtitle={`${rows.length} ${rows.length === 1 ? 'elemento' : 'elementi'}`}
-        actions={<Btn variant="primary" onClick={nuova}><FolderPlus size={16} /> Nuova {L.pratica.toLowerCase()}</Btn>} />
+        actions={<><Btn onClick={() => setArchivio(true)}><Archive size={16} /> Nuovo archivio</Btn><Btn variant="primary" onClick={nuova}><FolderPlus size={16} /> Nuova {L.pratica.toLowerCase()}</Btn></>} />
       <div className="toolbar toolbar-pratiche">
         <div className="search-box"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Cerca per titolo, numero, ${L.cliente.toLowerCase()}, ${L.rg.toLowerCase()}…`} aria-label="Cerca" /></div>
         <select value={stato} onChange={(e) => setStato(e.target.value)} aria-label="Stato">
@@ -110,7 +114,7 @@ export default function Pratiche() {
           <option value="">Tutte le tipologie</option>{settings.tipi_pratica.map((t) => <option key={t}>{t}</option>)}
         </select>
         <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordina">
-          <option value="recenti">Più recenti</option><option value="scadenza">Prossima scadenza</option><option value="priorita">Priorità</option><option value="titolo">Titolo A–Z</option><option value="numero">Numero</option>
+          <option value="recenti">Più recenti</option><option value="scadenza">Prossima scadenza</option><option value="priorita">Priorità</option><option value="titolo">Ordine alfabetico {forense ? 'per cliente' : 'per titolo'}</option><option value="numero">Numero</option>
         </select>
         <Segmented<View> value={view} onChange={setView} options={[
           { id: 'schede', label: <LayoutGrid size={16} />, title: 'Schede' }, { id: 'elenco', label: <List size={16} />, title: 'Elenco' }, { id: 'kanban', label: <Columns3 size={16} />, title: 'Per stato' }]} />
@@ -233,6 +237,7 @@ export default function Pratiche() {
       )}
       {view !== 'kanban' && controls}
       {ed.element}
+      {archivio && <ArchivioPratiche onClose={() => setArchivio(false)} />}
     </div>
   )
 }

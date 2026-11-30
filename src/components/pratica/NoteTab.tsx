@@ -5,14 +5,16 @@ import { Btn, Textarea, useAction, useFeedback } from '../ui'
 import { fmtDateTime } from '../../lib/dates'
 import type { Nota } from '../../types'
 
-export function NoteTab({ praticaId, note }: { praticaId: number; note: Nota[] }) {
+export function NoteTab({ praticaId, descrizione, note }: { praticaId: number; descrizione?: string; note: Nota[] }) {
   const run = useAction()
   const { eliminaConAnnulla } = useFeedback()
   const [testo, setTesto] = useState('')
   const [editing, setEditing] = useState<{ id: number; testo: string } | null>(null)
   return (
     <section className="card">
-      <header className="card-head"><h2>Diario della pratica</h2></header>
+      <header className="card-head"><h2>Descrizione</h2></header>
+      {descrizione && <p className="prewrap">{descrizione}</p>}
+      <h3 className="sub-title">Diario</h3>
       <div className="note-add">
         <Textarea value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Annota colloqui, telefonate, strategie…" rows={3} aria-label="Nuova nota" />
         <Btn variant="primary" disabled={!testo.trim()} onClick={async () => { if (await run(() => api.save('note', { pratica_id: praticaId, testo: testo.trim() }))) setTesto('') }}><StickyNote size={15} /> Aggiungi nota</Btn>

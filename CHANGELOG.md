@@ -2,6 +2,14 @@
 
 Novità di ogni versione di TIO, dalla più recente. Come installare e usare TIO è spiegato nel [README](README.md).
 
+## Versione 1.0.6 — Prompter, archivio Excel e ordinamenti
+
+- **Strumenti › Prompter** raccoglie i prompt con titolo, descrizione e corpo. L’elenco è ricercabile e ordinato in modo alfanumerico. I prompt si possono modificare, copiare e ritrovare nei backup di TIO.
+- **Nuovo archivio** in Pratiche, Incarichi e Commesse esporta in Excel una selezione di uno o più anni. Ogni scheda occupa tre righe con numero, titolo, ore registrate, compenso delle attività, descrizione e una riga vuota. La descrizione comprende le annotazioni del diario.
+- **Ordine alfabetico** per cliente nello studio legale e per titolo negli altri profili. In Anagrafica si può scegliere tra nome e cognome.
+- **Nuova pratica legale** propone un titolo con cliente, eventuale controparte e tipologia. La scheda **Descrizione** comprende il diario esistente.
+- **Aggiornamento dati** allo schema 7 all’apertura. I backup delle versioni precedenti si possono ripristinare in TIO 1.0.6.
+
 ## Versione 1.0.5 — Documenti come in Word, Tariffa totale, parcella più leggibile, demo completa
 
 Si installa sopra la 1.0.4: l'archivio non cambia formato (schema 6). Due colonne nuove e facoltative (tariffa totale delle attività, ultima scadenza delle uscite ricorrenti) che le versioni precedenti ignorano.

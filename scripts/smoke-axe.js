@@ -37,7 +37,7 @@ function attach({ getWindow, db }) {
         for (const nav of ['Panoramica', 'Pratiche', 'Agenda', 'Compiti', 'Anagrafica', 'Parcelle', 'Collegamenti', 'Impostazioni']) { await clickText('.nav-item', nav); await sleep(600); await analizza(nav, tema) }
         await clickText('.tabs button', 'Modello PDF'); await sleep(500); await analizza('ModelloPDF', tema)
         await clickText('.nav-item', 'Pratiche'); await sleep(400); await js(`document.querySelector('.pcard h2').click()`); await sleep(600); await analizza('Dettaglio', tema)
-        for (const tab of ['Compiti', 'Scadenze', 'Attività e spese', 'Note']) { await clickText('.tabs button', tab); await sleep(400); await analizza('Dettaglio ' + tab, tema) }
+        for (const tab of ['Compiti', 'Scadenze', 'Attività e spese', 'Descrizione']) { await clickText('.tabs button', tab); await sleep(400); await analizza('Dettaglio ' + tab, tema) }
         await clickText('.nav-item', 'Pagamenti'); await clickText('.tabs button', 'Parcelle'); await sleep(400); await clickText('button', 'Nuovo documento'); await sleep(2500); await analizza('Editor', tema); await js(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`); await require('./smoke-ui').discardAfterEscape(js); await sleep(300)
         await js(`document.querySelector('.bell-btn').click()`); await sleep(400); await analizza('Notifiche', tema); await js(`document.body.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))`)
       }

@@ -12,6 +12,7 @@ const Collegamenti = lazy(() => import('./pages/Collegamenti'))
 const Pagamenti = lazy(() => import('./pages/Pagamenti'))
 const Budget = lazy(() => import('./pages/Budget'))
 const EditorPdf = lazy(() => import('./pages/EditorPdf'))
+const Prompter = lazy(() => import('./pages/Prompter'))
 const DocumentiPage = lazy(() => import('./pages/Documenti'))
 const Anonimizza = lazy(() => import('./pages/Anonimizza'))
 const Impostazioni = lazy(() => import('./pages/Impostazioni'))
@@ -129,6 +130,7 @@ export default function App() {
     case 'parcelle': page = <Pagamenti key="incassi" scheda="incassi" />; break
     case 'dapagare': page = <Pagamenti key="dapagare" scheda="dapagare" />; break
     case 'comprimi': page = <EditorPdf />; break
+    case 'prompter': page = <Prompter />; break
     case 'collegamenti': page = <Collegamenti />; break
     case 'documenti': page = <DocumentiPage />; break
     case 'anonimizza': page = <Anonimizza />; break

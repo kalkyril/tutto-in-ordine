@@ -203,7 +203,7 @@ try {
   db.remove('anagrafica', b.id)
   assert.equal(db.get('pratiche', pr.id).persone, JSON.stringify([{ id: a.id, ruolo: 'cliente' }])) // il contatto eliminato esce dalla pratica
   db.remove('anagrafica', a.id); assert.equal(db.get('pratiche', pr.id).persone, null)
-  assert.equal(db.getDb().prepare('PRAGMA user_version').get().user_version, 6) // colonne facoltative: lo schema resta il 6
+  assert.equal(db.getDb().prepare('PRAGMA user_version').get().user_version, db.SCHEMA_VERSION)
   ok('archivio: persone e ruolo della pratica, indirizzi del contatto, valori non validi rifiutati, contatto eliminato tolto dalle pratiche')
   console.log(`\n${n} gruppi di controlli superati`)
 } finally {

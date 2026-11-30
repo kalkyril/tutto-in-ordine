@@ -7,7 +7,7 @@ const path = require('node:path')
 
 const validation = require('./validation')
 const { variazioniAttori } = require('./attori')
-const SCHEMA_VERSION = 6
+const SCHEMA_VERSION = 7
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS anagrafica (
@@ -174,6 +174,10 @@ CREATE INDEX IF NOT EXISTS idx_cronologia_pratica ON cronologia(pratica_id, id);
 CREATE TABLE IF NOT EXISTS documenti_testo (documento_id INTEGER PRIMARY KEY REFERENCES documenti(id) ON DELETE CASCADE, testo TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS alert_fired (key TEXT PRIMARY KEY, fired_at TEXT NOT NULL DEFAULT (datetime('now','localtime')));
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS prompt (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  titolo TEXT NOT NULL, descrizione TEXT NOT NULL DEFAULT '', corpo TEXT NOT NULL
+);
 
 CREATE INDEX IF NOT EXISTS idx_pratiche_cliente ON pratiche(cliente_id);
 CREATE INDEX IF NOT EXISTS idx_scadenze_data ON scadenze(data_ora);
@@ -187,7 +191,7 @@ CREATE INDEX IF NOT EXISTS idx_spese_pratica ON spese(pratica_id);
 // tabelle esposte al renderer; 'children' = tabelle figlie dipendenti dal documento
 const TABLES = [
   'anagrafica', 'pratiche', 'scadenze', 'todos', 'note', 'documenti', 'link',
-  'ore', 'spese', 'parcelle', 'voci_parcella', 'notifiche', 'calendari', 'eventi_esterni', 'cronologia',
+  'ore', 'spese', 'parcelle', 'voci_parcella', 'notifiche', 'calendari', 'eventi_esterni', 'cronologia', 'prompt',
 ]
 
 let db = null
@@ -218,6 +222,8 @@ function open(dir, { restoring = false } = {}) {
   db.exec('BEGIN IMMEDIATE')
   try {
   db.exec(SCHEMA)
+  const contatti = db.prepare('PRAGMA table_info(anagrafica)').all().map(c => c.name)
+  for (const campo of ['nome', 'cognome']) if (!contatti.includes(campo)) db.exec(`ALTER TABLE anagrafica ADD COLUMN ${campo} TEXT`)
   // migrazione: colonna `calcolo` aggiunta alle parcelle esistenti
   if (!db.prepare('PRAGMA table_info(parcelle)').all().some((c) => c.name === 'calcolo')) db.exec('ALTER TABLE parcelle ADD COLUMN calcolo TEXT')
   // migrazioni: attività svolte (ore con note e allegati)

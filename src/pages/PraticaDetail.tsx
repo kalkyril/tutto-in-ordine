@@ -104,7 +104,7 @@ export default function PraticaDetail({ id, tab: initialTab, focus }: { id: numb
         { id: 'todo', label: 'Compiti', count: todoAperti.length },
         { id: 'scadenze', label: 'Scadenze', count: scadAperte.length },
         { id: 'documenti', label: 'Documenti', count: mine.doc.length },
-        { id: 'note', label: 'Note', count: mine.note.length },
+        { id: 'note', label: 'Descrizione' },
         { id: 'economia', label: 'Attività e spese', count: mine.ore.length },
         { id: 'parcelle', label: settings.profilo === 'ditta' ? 'Fatture e pagamenti' : L.parcelle, count: mine.parc.length },
         { id: 'collegamenti', label: 'Collegamenti', count: mine.link.length },
@@ -165,7 +165,7 @@ export default function PraticaDetail({ id, tab: initialTab, focus }: { id: numb
       )}
 
       {tab === 'documenti' && <DocumentiTab praticaId={p.id} docs={mine.doc} />}
-      {tab === 'note' && <NoteTab praticaId={p.id} note={mine.note} />}
+      {tab === 'note' && <NoteTab praticaId={p.id} descrizione={p.descrizione} note={mine.note} />}
       {tab === 'economia' && <EconomiaTab praticaId={p.id} ore={mine.ore} spese={mine.spese} onParcella={(preset) => setParcellaEd({ preset })} />}
 
       {tab === 'parcelle' && (<div className="stack">

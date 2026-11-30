@@ -1,4 +1,5 @@
-import type { Anagrafica, Pratica, RuoloPersona, SearchHit } from './types'
+import type { Anagrafica, Pratica, Prompt, RuoloPersona, SearchHit } from './types'
+import type { RigaArchivio } from './lib/archivioPratiche'
 import { comprimi, espandi } from './lib/risorse'
 
 declare global {
@@ -35,6 +36,7 @@ export const api = {
   mostraContabile: (costoId: number) => inv('app:contabile', 'mostra', costoId),
   togliContabile: (costoId: number) => inv('app:contabile', 'togli', costoId),
   list: <T = any>(t: string, where?: Record<string, any>, order?: string, limite?: number): Promise<T[]> => inv('db:list', t, where, order, limite),
+  indicePrompt: (): Promise<Omit<Prompt, 'corpo'>[]> => inv('db:indicePrompt'),
   righe: (t: string, ids: number[]): Promise<(Anagrafica | Pratica)[]> => inv('db:righe', t, ids),
   get: <T = any>(t: string, id: number): Promise<T | null> => inv('db:get', t, id),
   save: <T = any>(t: string, obj: Record<string, any>): Promise<T> => inv('db:save', t, obj),
@@ -101,6 +103,7 @@ export const api = {
   clearNotifiche: () => inv('notifiche:clear'),
   checkAlerts: () => inv('alerts:check'),
   testNotification: () => inv('alerts:test'),
+  esportaArchivio: (righe: RigaArchivio[], anno: string): Promise<string | null> => inv('pratica:esportaArchivio', righe, anno),
   exportIcs: (praticaId?: number) => inv('ics:export', praticaId),
   printPdf: (html: string, nome: string, allegaAPratica?: number | null, categoria?: 'Documenti') => inv('pdf:print', html, nome, allegaAPratica || undefined, categoria),
   // Anonimizza: anonimizzazione dei documenti (i file restano dove sono; si scrive solo dove sceglie l'utente)

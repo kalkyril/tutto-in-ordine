@@ -60,6 +60,7 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
         ...collegate.filter(x => !prima.has(chiave(x))).map(x => ({ ...x, collega: true })),
       ]
       const contatto = { ...f, ...scriviRecapiti(rec), indirizzi: scriviIndirizzi(indirizzi), denominazione: f.denominazione.trim(),
+        nome: f.tipo === 'azienda' ? null : f.nome?.trim() || null, cognome: f.tipo === 'azienda' ? null : f.cognome?.trim() || null,
         titolo: f.tipo === 'azienda' ? null : f.titolo?.trim() || null, sdi: f.sdi?.trim().toUpperCase() || null }
       const r = await run(() => api.salvaContatto(contatto, modifiche), 'Salvato')
       if (r) { onSaved?.(r); onClose() }
@@ -87,6 +88,10 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
             <datalist id={datalistTitoli}>{TITOLI_PERSONA.map((t) => <option key={t} value={t} />)}</datalist>
           </Field>}
           <Field label={f.tipo === 'azienda' ? 'Ragione sociale *' : 'Nome e cognome *'} span={f.tipo === 'azienda' ? 2 : undefined}><Input value={f.denominazione || ''} onChange={(e) => setNome(e.target.value)} required /></Field>
+          {f.tipo !== 'azienda' && <>
+            <Field label="Nome per l’ordinamento"><Input value={f.nome || ''} onChange={e => set('nome', e.target.value)} /></Field>
+            <Field label="Cognome per l’ordinamento" hint="Utile per i cognomi composti"><Input value={f.cognome || ''} onChange={e => set('cognome', e.target.value)} /></Field>
+          </>}
           <Field label="Codice fiscale"><Input value={f.codice_fiscale || ''} onChange={(e) => set('codice_fiscale', e.target.value.toUpperCase())} /></Field>
           <Field label="Partita IVA"><Input value={f.partita_iva || ''} onChange={(e) => set('partita_iva', e.target.value)} /></Field>
           <Field label="Codice SDI" hint="Codice destinatario per la fattura elettronica (7 caratteri)"><Input value={f.sdi || ''} onChange={(e) => set('sdi', e.target.value.toUpperCase().replace(/\s/g, ''))} maxLength={7} placeholder="Es. M5UXCR1" /></Field>
@@ -223,10 +228,16 @@ export function PraticaForm({ item, onClose, onSaved }: { item?: Partial<Pratica
   }, [persone, f.cliente_id, f.controparte_id, conflittiPer, anagraficaById])
   // tutte le anagrafiche in entrambi gli elenchi: una persona può essere cliente qui e controparte altrove (e allora scatta l'avviso di conflitto)
   const clienti = anagrafica, controparti = anagrafica
+  const nomeCliente = anagraficaById.get(f.cliente_id ?? 0)?.denominazione
+  const nomeControparte = anagraficaById.get(f.controparte_id ?? 0)?.denominazione
+  const titoloSuggerito = forense && !item?.id && nomeCliente
+    ? [nomeControparte ? `${nomeCliente} / ${nomeControparte}` : nomeCliente, f.tipo].filter(Boolean).join(' - ')
+    : ''
+  const titolo = f.titolo?.trim() || titoloSuggerito
   const inSalvataggio = useRef(false)
   const save = async () => {
-    if (!f.titolo?.trim() || troppi || inSalvataggio.current) return
-    const obj: Partial<Pratica> = { ...f, titolo: f.titolo.trim(), ruolo: f.ruolo?.trim() || null, persone: scriviPersone(persone.filter((x): x is PersonaPratica => !!x.id && x.id !== (x.ruolo === 'cliente' ? f.cliente_id : x.ruolo === 'controparte' ? f.controparte_id : 0))), valore: f.valore === undefined || f.valore === null || (f.valore as any) === '' ? null : parseNumber(f.valore as any) }
+    if (!titolo || troppi || inSalvataggio.current) return
+    const obj: Partial<Pratica> = { ...f, titolo, ruolo: f.ruolo?.trim() || null, persone: scriviPersone(persone.filter((x): x is PersonaPratica => !!x.id && x.id !== (x.ruolo === 'cliente' ? f.cliente_id : x.ruolo === 'controparte' ? f.controparte_id : 0))), valore: f.valore === undefined || f.valore === null || (f.valore as any) === '' ? null : parseNumber(f.valore as any) }
     const closed = settings.stati_pratica.find((s) => s.nome === obj.stato)?.chiusa
     if (closed && !obj.data_chiusura) obj.data_chiusura = todayStr()
     if (!closed) obj.data_chiusura = null
@@ -241,10 +252,13 @@ export function PraticaForm({ item, onClose, onSaved }: { item?: Partial<Pratica
   return (
     <>
       <Modal title={f.id ? `Modifica ${L.pratica.toLowerCase()}` : nuovoNome(L.pratica)} onClose={onClose} width={700} hasChanges={persone !== iniziali} subtitle={aiutoFrecce}
-        footer={<><Btn variant="ghost" onClick={onClose}>Annulla</Btn><Btn variant="primary" onClick={save} disabled={!f.titolo?.trim() || troppi}>Salva</Btn></>}>
+        footer={<><Btn variant="ghost" onClick={onClose}>Annulla</Btn><Btn variant="primary" onClick={save} disabled={!titolo || troppi}>Salva</Btn></>}>
         <form onKeyDown={navigaConFrecce} onSubmit={(e) => { e.preventDefault(); save() }}>
           <FormGrid>
-            <Field label="Titolo *" span={2}><Input value={f.titolo || ''} onChange={(e) => set('titolo', e.target.value)} placeholder={forense ? 'Es. Rossi c. Bianchi — risarcimento danni' : 'Es. Ristrutturazione uffici'} required /></Field>
+            <Field label="Titolo *" span={2} hint={forense && !item?.id ? 'Il titolo proposto usa cliente, eventuale controparte e tipologia. Puoi scrivere un titolo diverso.' : undefined}>
+              <Input value={f.titolo ?? titoloSuggerito} onChange={e => set('titolo', e.target.value)}
+                placeholder={titoloSuggerito || (forense ? 'CLIENTE / CONTROPARTE - TIPO DI CAUSA' : 'Es. Ristrutturazione uffici')} required={!titoloSuggerito} />
+            </Field>
             <Field label="Numero" hint="Generato automaticamente se vuoto"><Input value={f.numero || ''} onChange={(e) => set('numero', e.target.value)} placeholder="2026/001" /></Field>
             <Field label="Stato"><Select value={f.stato || ''} onChange={(e) => set('stato', e.target.value)}>{settings.stati_pratica.map((s) => <option key={s.nome}>{s.nome}</option>)}</Select></Field>
             <Field label={L.cliente}>
@@ -300,7 +314,7 @@ export function PraticaForm({ item, onClose, onSaved }: { item?: Partial<Pratica
             <Field label={L.giudice}><Input value={f.giudice || ''} onChange={(e) => set('giudice', e.target.value)} /></Field>
             <Field label="Data apertura"><Input type="date" value={f.data_apertura || ''} onChange={(e) => set('data_apertura', e.target.value)} /></Field>
             <Field label="Colore della pratica" span={2} hint="Usato in elenchi, agenda e scadenze per riconoscerla a colpo d'occhio"><ColorPicker value={f.colore || '#3b82f6'} onChange={(c) => set('colore', c)} /></Field>
-            <Field label="Descrizione / note" span={2}><Textarea rows={4} value={f.descrizione || ''} onChange={(e) => set('descrizione', e.target.value)} /></Field>
+            <Field label="Descrizione" span={2}><Textarea rows={4} value={f.descrizione || ''} onChange={(e) => set('descrizione', e.target.value)} /></Field>
           </FormGrid>
           <button type="submit" hidden />
         </form>

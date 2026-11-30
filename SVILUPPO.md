@@ -31,7 +31,7 @@ npm run dist:win     # installer .exe (Windows 64 bit)
 
 **Prima uscita pubblica: 1.0.0 (versione 1.0), per decisione del titolare.** Le numerazioni 1.3/1.4 nello storico sono build interne precedenti al lancio. Il numero 1.0.0 è applicato; la prova manuale su un PC Windows reale è stata rimandata per decisione del titolare e restano le prove automatiche del workflow.
 
-Ogni push su `main` e ogni pull request avviano le verifiche su Windows e macOS. In GitHub Actions, gli artefatti `registri-windows-latest` e `registri-macos-latest` contengono `suite.log` e i registri dei singoli scenari Electron. Per provare anche gli installer si può avviare il workflow a mano. Per pubblicare una versione si usa un tag che inizia con `v`.
+Ogni push su `main` e ogni pull request avviano le verifiche su Windows e macOS. Prima di inviare il tag, prova il commit candidato su un branch `codex/release-1.0.6` oppure avvia manualmente **Verifica e installer** dal branch che contiene il commit. In entrambi i casi GitHub prova anche gli installer, avvia gli eseguibili impacchettati su Windows e macOS e verifica il sito su Linux. Controlla che tutte le prove siano verdi sullo stesso commit che riceverà il tag. Se il merge su `main` ne crea uno nuovo, avvia **Run workflow** su `main`. Gli artefatti `registri-windows-latest` e `registri-macos-latest` contengono i registri della suite e di Electron. Gli artefatti `prove-pacchetti-*` contengono i risultati dei pacchetti.
 
 1. Per il primo lancio aggiorna la versione (`npm version 1.0.0 --no-git-tag-version`) e lo [storico](CHANGELOG.md), poi salva in Git.
 2. Soltanto al momento della pubblicazione crea e invia il tag: `git tag v1.0.0 && git push origin v1.0.0`.

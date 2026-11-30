@@ -1,6 +1,10 @@
 'use strict'
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict')
 const root = path.resolve(__dirname, '..'), pkg = require('../package.json')
+const lock = require('../package-lock.json')
+assert.equal(lock.version, pkg.version)
+assert.equal(lock.packages[''].version, pkg.version)
+if (process.env.GITHUB_REF_TYPE === 'tag') assert.equal(process.env.GITHUB_REF_NAME, 'v' + pkg.version, 'Il tag deve coincidere con la versione del pacchetto')
 const minimum = pkg.build.mac.minimumSystemVersion
 assert.equal(minimum, '13.0')
 assert.match(fs.readFileSync(path.join(root, 'README.md'), 'utf8'), /macOS\*\* 13 Ventura/)

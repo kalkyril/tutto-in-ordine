@@ -35,6 +35,13 @@ function date(value, key) {
 
 function record(table, obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('Dati non validi')
+  if (table === 'prompt') {
+    for (const campo of ['titolo', 'corpo']) {
+      if (obj.id && !(campo in obj)) continue
+      if (typeof obj[campo] !== 'string' || !obj[campo].replace(/\u0000/g, '').trim()) throw new Error(campo === 'titolo' ? 'Inserisci il titolo' : 'Inserisci il corpo del prompt')
+    }
+    if ('descrizione' in obj && typeof obj.descrizione !== 'string') throw new Error('Descrizione non valida')
+  }
   for (const [key, value] of Object.entries(obj)) {
     if (value === null || value === undefined || value === '') continue
     if (key === 'id' || key.endsWith('_id')) id(value)

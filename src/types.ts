@@ -1,5 +1,6 @@
 export interface Anagrafica {
   id: number; tipo: 'persona' | 'azienda'; ruolo: 'cliente' | 'controparte' | 'fornitore' | 'collaboratore' | 'altro'; denominazione: string
+  nome?: string | null; cognome?: string | null
   codice_fiscale?: string; partita_iva?: string; email?: string; pec?: string; telefono?: string
   indirizzo?: string; cap?: string; citta?: string; provincia?: string; note?: string; created_at: string
   /** 1.0.2: titolo della persona fisica (Avv., Ing., Dott.…), codice destinatario SDI, recapiti con etichetta (JSON di Recapiti) */
@@ -36,6 +37,7 @@ export interface Todo {
 }
 export interface Cronologia { id: number; pratica_id: number; tabella: string; rec_id: number | null; azione: 'creato' | 'completato' | 'riaperto' | 'eliminato' | 'stato' | 'modificato'; testo: string; created_at: string }
 export interface Nota { id: number; pratica_id: number; testo: string; created_at: string; updated_at: string }
+export interface Prompt { id: number; titolo: string; descrizione: string; corpo: string }
 export interface Documento { id: number; pratica_id: number; nome: string; file: string; dimensione: number; categoria?: string; ora_id?: number | null; percorso?: string | null; impronta?: string | null; rel?: string | null; percorso_cliens?: string | null; origine?: 'cliens' | 'locale' | 'condivisa' | null; created_at: string }
 export interface Link { id: number; pratica_id: number | null; titolo: string; url: string; categoria?: string; descrizione?: string; colore?: string; ordine: number }
 export interface Ora { id: number; pratica_id: number; data: string; minuti: number; descrizione: string; dettagli?: string | null; tariffa_oraria: number; parcella_id: number | null

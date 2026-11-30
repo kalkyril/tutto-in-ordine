@@ -74,7 +74,7 @@ function attach({ getWindow, db }) {
       await js(`document.querySelector('.pcard h2').click()`); await sleep(500)
       await clickText('.tabs button', 'Compiti'); await sleep(300)
       await digita('attività della pratica › aggiunta rapida', { sel: '.quick-add input' }, 'chiamare')
-      await clickText('.tabs button', 'Note'); await sleep(300)
+      await clickText('.tabs button', 'Descrizione'); await sleep(300)
       await digita('note della pratica', { sel: '.note-add textarea' }, 'colloquio')
       await clickText('.tabs button', 'Scadenze'); await sleep(300)
       await clickText('button', 'Nuova scadenza'); await sleep(400)

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Lock, AlarmClock, Bell, CalendarDays, CheckCheck, CheckSquare, FolderKanban, Globe, LayoutDashboard, Search, Settings, Trash2, Users, Wallet, FileText, StickyNote, Folder, Users2, PanelLeft, ChevronRight, Download, FilePen, ShieldCheck, FileDown, PiggyBank } from 'lucide-react'
+import { Lock, AlarmClock, Bell, CalendarDays, CheckCheck, CheckSquare, FolderKanban, Globe, LayoutDashboard, Search, Settings, Trash2, Users, Wallet, FileText, StickyNote, Folder, Users2, PanelLeft, ChevronRight, Download, FilePen, ShieldCheck, FileDown, PiggyBank, List } from 'lucide-react'
 import { api } from '../api'
 import { useData } from '../store'
 import { useNav, type Page } from '../nav'
@@ -30,6 +30,7 @@ export function Sidebar() {
     { page: 'documenti', label: 'Documenti', icon: FilePen },
     { page: 'anonimizza', label: 'Anonimizza', icon: ShieldCheck },
     { page: 'comprimi', label: 'Editor PDF', icon: FileDown },
+    { page: 'prompter', label: 'Prompter', icon: List },
   ]
   const active = route.page === 'pratica' ? 'pratiche' : route.page === 'parcelle' || route.page === 'dapagare' ? 'pagamenti' : route.page
   return (
@@ -60,7 +61,7 @@ export function Sidebar() {
 export function Topbar({ onSearch, sidebarVisible, onToggleSidebar }: { onSearch: () => void; sidebarVisible: boolean; onToggleSidebar: () => void }) {
   const { notifiche, settings, praticaById } = useData()
   const { route, go } = useNav()
-  const labels: Record<Page, string> = { dashboard: 'Panoramica', pratiche: settings.etichette.pratiche, pratica: settings.etichette.pratiche, agenda: 'Agenda', todo: 'Compiti', anagrafica: 'Anagrafica', parcelle: 'Pagamenti', dapagare: 'Pagamenti', pagamenti: 'Pagamenti', budget: 'Budget', comprimi: 'Editor PDF', collegamenti: 'Collegamenti', documenti: 'Documenti', anonimizza: 'Anonimizza', impostazioni: 'Impostazioni' }
+  const labels: Record<Page, string> = { dashboard: 'Panoramica', pratiche: settings.etichette.pratiche, pratica: settings.etichette.pratiche, agenda: 'Agenda', todo: 'Compiti', anagrafica: 'Anagrafica', parcelle: 'Pagamenti', dapagare: 'Pagamenti', pagamenti: 'Pagamenti', budget: 'Budget', comprimi: 'Editor PDF', prompter: 'Prompter', collegamenti: 'Collegamenti', documenti: 'Documenti', anonimizza: 'Anonimizza', impostazioni: 'Impostazioni' }
   const pratica = route.page === 'pratica' && route.id ? praticaById.get(route.id) : null
   const blocco = useBlocco()
   const [open, setOpen] = useState(false)

@@ -21,6 +21,7 @@ function validate(file) {
     if (probe.prepare('PRAGMA foreign_key_check').all().length) throw new Error('Collegamenti dei dati non validi')
     const version = probe.prepare('PRAGMA user_version').get().user_version
     for (const [table, columns] of Object.entries(db.backupSchema)) {
+      if (version < 7 && table === 'prompt') continue
       if (version < 2 && ['calendari', 'eventi_esterni', 'cronologia', 'documenti_testo', 'alert_fired'].includes(table)) continue
       const present = new Set(probe.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name))
       if (!columns.filter((c) => (c !== 'calcolo' || version >= 2) && (c !== 'importazione' || version >= 4)).every((c) => present.has(c))) throw new Error('Schema incompleto: ' + table)

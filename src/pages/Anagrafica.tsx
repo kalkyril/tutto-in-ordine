@@ -1,6 +1,8 @@
 import { usePagination } from '../components/Pagination'
 import { Fragment, useMemo, useState } from 'react'
 import { Building2, Mail, Pencil, Phone, Plus, Search, Trash2, User, Users } from 'lucide-react'
+import { ordineContatti } from '../lib/ordinamenti'
+import { loadPref, savePref } from '../lib/stats'
 import { api } from '../api'
 import { useRicercaContatti } from '../lib/useRicercaContatti'
 import { useData } from '../store'
@@ -22,14 +24,15 @@ export default function AnagraficaPage({ id }: { id?: number }) {
   const L = settings.etichette
   const [q, setQ] = useState('')
   const [ruolo, setRuolo] = useState<R>('tutti')
+  const [ordine, setOrdine] = useState<'nome' | 'cognome'>(() => loadPref('anagrafica.ordine', 'nome'))
   const [sel, setSel] = useState<number | null>(id ?? null)
   const ditta = settings.profilo === 'ditta'
   // per le ditte le vecchie «controparti» (fornitore o altro) compaiono tra i fornitori
   const risultati = useRicercaContatti(anagrafica, q)
   const rows = useMemo(() => risultati.filter(a => ruolo === 'tutti' || a.ruolo === ruolo ||
-    (ditta && ruolo === 'fornitore' && a.ruolo === 'controparte')), [risultati, ruolo, ditta])
+    (ditta && ruolo === 'fornitore' && a.ruolo === 'controparte')).sort((a, b) => ordineContatti(a, b, ordine)), [risultati, ruolo, ditta, ordine])
   const nomeR = (r: string) => nomeRuolo(r, settings.profilo, L)
-  const { visible, controls } = usePagination(rows, JSON.stringify([q, ruolo]))
+  const { visible, controls } = usePagination(rows, JSON.stringify([q, ruolo, ordine]))
   const cur = rows.find((a) => a.id === sel) || visible[0]
   const conflittiPer = useMemo(() => indiceConflitti(ditta ? [] : pratiche, anagraficaById), [ditta, pratiche, anagraficaById])
   const comeCliente = useMemo(() => conflittiPer(cur, 'controparte').map(c => c.pratica), [cur, conflittiPer])
@@ -44,6 +47,14 @@ export default function AnagraficaPage({ id }: { id?: number }) {
       <PageHeader title="Anagrafica" subtitle={`${anagrafica.length} contatti`} actions={<Btn variant="primary" onClick={() => ed.open({ kind: 'anagrafica', ruolo: ruolo === 'tutti' ? 'cliente' : ruolo, onSaved: (a) => setSel(a.id) })}><Plus size={16} /> Nuovo contatto</Btn>} />
       <div className="toolbar">
         <div className="search-box"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nome, indirizzo, email, PEC…" aria-label="Cerca" /></div>
+        <select value={ordine} aria-label="Ordina anagrafica" onChange={e => {
+          const valore = e.target.value === 'cognome' ? 'cognome' : 'nome'
+          setOrdine(valore)
+          savePref('anagrafica.ordine', valore)
+        }}>
+          <option value="nome">Ordine alfabetico per nome</option>
+          <option value="cognome">Ordine alfabetico per cognome</option>
+        </select>
         <Segmented<R> value={ruolo} onChange={setRuolo} options={[{ id: 'tutti', label: 'Tutti' }, ...ruoliAnagrafica(settings.profilo, L).map((r) => ({ id: r.id as R, label: r.id === 'cliente' ? L.clienti : r.id === 'fornitore' ? 'Fornitori' : r.id === 'collaboratore' ? 'Collaboratori' : r.id === 'altro' ? 'Altri' : r.label }))]} />
       </div>
       {!anagrafica.length ? (
