@@ -88,10 +88,6 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
             <datalist id={datalistTitoli}>{TITOLI_PERSONA.map((t) => <option key={t} value={t} />)}</datalist>
           </Field>}
           <Field label={f.tipo === 'azienda' ? 'Ragione sociale *' : 'Nome e cognome *'} span={f.tipo === 'azienda' ? 2 : undefined}><Input value={f.denominazione || ''} onChange={(e) => setNome(e.target.value)} required /></Field>
-          {f.tipo !== 'azienda' && <>
-            <Field label="Nome per l’ordinamento"><Input value={f.nome || ''} onChange={e => set('nome', e.target.value)} /></Field>
-            <Field label="Cognome per l’ordinamento" hint="Utile per i cognomi composti"><Input value={f.cognome || ''} onChange={e => set('cognome', e.target.value)} /></Field>
-          </>}
           <Field label="Codice fiscale"><Input value={f.codice_fiscale || ''} onChange={(e) => set('codice_fiscale', e.target.value.toUpperCase())} /></Field>
           <Field label="Partita IVA"><Input value={f.partita_iva || ''} onChange={(e) => set('partita_iva', e.target.value)} /></Field>
           <Field label="Codice SDI" hint="Codice destinatario per la fattura elettronica (7 caratteri)"><Input value={f.sdi || ''} onChange={(e) => set('sdi', e.target.value.toUpperCase().replace(/\s/g, ''))} maxLength={7} placeholder="Es. M5UXCR1" /></Field>
@@ -128,6 +124,10 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
             {piena && <span className="hint" role="status">Questa {L.pratica.toLowerCase()} ha già raggiunto il limite di {MAX_ATTORI} contatti.</span>}
             <span className="hint">Il contatto entra nella {L.pratica.toLowerCase()} con il ruolo scelto qui sopra ({nomeRuolo(String(f.ruolo), settings.profilo, L)}).</span>
           </fieldset>
+          {f.tipo !== 'azienda' && <>
+            <Field label="Nome per l’ordinamento"><Input value={f.nome || ''} onChange={e => set('nome', e.target.value)} /></Field>
+            <Field label="Cognome per l’ordinamento" hint="Utile per i cognomi composti"><Input value={f.cognome || ''} onChange={e => set('cognome', e.target.value)} /></Field>
+          </>}
           <Field label="Note" span={2}><Textarea value={f.note || ''} onChange={(e) => set('note', e.target.value)} /></Field>
         </FormGrid>
         <button type="submit" hidden />
@@ -233,7 +233,7 @@ export function PraticaForm({ item, onClose, onSaved }: { item?: Partial<Pratica
   const titoloSuggerito = forense && !item?.id && nomeCliente
     ? [nomeControparte ? `${nomeCliente} / ${nomeControparte}` : nomeCliente, f.tipo].filter(Boolean).join(' - ')
     : ''
-  const titolo = f.titolo?.trim() || titoloSuggerito
+  const titolo = (f.titolo ?? titoloSuggerito).trim()
   const inSalvataggio = useRef(false)
   const save = async () => {
     if (!titolo || troppi || inSalvataggio.current) return
@@ -257,7 +257,7 @@ export function PraticaForm({ item, onClose, onSaved }: { item?: Partial<Pratica
           <FormGrid>
             <Field label="Titolo *" span={2} hint={forense && !item?.id ? 'Il titolo proposto usa cliente, eventuale controparte e tipologia. Puoi scrivere un titolo diverso.' : undefined}>
               <Input value={f.titolo ?? titoloSuggerito} onChange={e => set('titolo', e.target.value)}
-                placeholder={titoloSuggerito || (forense ? 'CLIENTE / CONTROPARTE - TIPO DI CAUSA' : 'Es. Ristrutturazione uffici')} required={!titoloSuggerito} />
+                placeholder={titoloSuggerito || (forense ? 'CLIENTE / CONTROPARTE - TIPO DI CAUSA' : 'Es. Ristrutturazione uffici')} required />
             </Field>
             <Field label="Numero" hint="Generato automaticamente se vuoto"><Input value={f.numero || ''} onChange={(e) => set('numero', e.target.value)} placeholder="2026/001" /></Field>
             <Field label="Stato"><Select value={f.stato || ''} onChange={(e) => set('stato', e.target.value)}>{settings.stati_pratica.map((s) => <option key={s.nome}>{s.nome}</option>)}</Select></Field>

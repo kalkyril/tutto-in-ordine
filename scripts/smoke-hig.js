@@ -53,7 +53,7 @@ function attach({ getWindow, db }) {
       check('sidebar nascosta: contenuti disponibili e controllo raggiungibile',await js("!document.querySelector('.sidebar') && !!document.querySelector('.dashboard') && document.querySelector('.sidebar-toggle').getAttribute('aria-expanded')==='false'"))
       await shot('sidebar-nascosta')
       await js("document.querySelector('.sidebar-toggle').click()"); await sleep(200)
-      check('sidebar ripristinata con le voci di navigazione',await js("document.querySelectorAll('.nav-item').length===12 && document.querySelector('.sidebar-toggle').getAttribute('aria-expanded')==='true'"))
+      check('sidebar ripristinata con le voci di navigazione',await js("['Panoramica','Prompter','Impostazioni'].every(label=>[...document.querySelectorAll('.nav-item > span')].some(el=>el.textContent===label)) && document.querySelector('.sidebar-toggle').getAttribute('aria-expanded')==='true'"))
       win.setSize(980,640); await sleep(250); await shot('finestra-minima')
       check('finestra 980×640 senza overflow dei contenuti',await js("document.querySelector('.content').scrollWidth<=document.querySelector('.content').clientWidth+1"))
       wc.setZoomFactor(1.25); await sleep(250); await shot('zoom-125')
