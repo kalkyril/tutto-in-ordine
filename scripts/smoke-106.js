@@ -35,6 +35,7 @@ function attach({ getWindow, db }) {
       const prima = db.save('pratiche', { numero: '2025/001', titolo: 'Zeta fascicolo', stato: 'In corso', cliente_id: anna.id, data_apertura: '2025-03-21', descrizione: 'Descrizione dal fascicolo <anno 2025>' })
       db.save('pratiche', { numero: '2024/010', titolo: 'Alfa fascicolo', stato: 'In corso', cliente_id: zeno.id, data_apertura: '2024-04-17', preferita: 1 })
       db.save('pratiche', { numero: '2025/002', titolo: 'Non esportare', stato: 'In corso', data_apertura: '2025-09-01' })
+      for (let i = 1; i <= 30; i++) db.save('pratiche', { numero: '2023/' + i, titolo: 'Pratica ' + i + ' ' + 'A'.repeat(100), stato: 'Archiviata', data_apertura: '2023-05-01' })
       db.save('ore', { pratica_id: prima.id, data: '2025-03-21', minuti: 90, tariffa_oraria: 100, descrizione: 'Studio' })
       db.save('ore', { pratica_id: prima.id, data: '2025-03-22', minuti: 0, tariffa_totale: 40, descrizione: 'Deposito' })
       db.save('note', { pratica_id: prima.id, testo: 'Appunto del diario' })
@@ -55,6 +56,14 @@ function attach({ getWindow, db }) {
         const bordo = lista.getBoundingClientRect().bottom
         return innerHeight <= 640 && [...lista.querySelectorAll('.nav-item')].every(voce => voce.getBoundingClientRect().bottom <= bordo + 1)
       })()`)
+      wc.setZoomFactor(1.25)
+      await attendi(`(() => {
+        const lista = document.querySelector('.nav-list').getBoundingClientRect()
+        const attiva = document.querySelector('.nav-list [aria-current=page]').getBoundingClientRect()
+        const pagine = document.querySelector('.prompter-page .pagination').getBoundingClientRect()
+        return innerWidth < 900 && attiva.top >= lista.top - 1 && attiva.bottom <= lista.bottom + 1 && pagine.bottom <= innerHeight
+      })()`)
+      wc.setZoomFactor(1)
       getWindow().setSize(...dimensioni)
       assert.equal(await js("document.querySelectorAll('.list-pane .contact b')[9].textContent"), 'Prompt 10')
       await click('.pagination button', 'Successiva')
@@ -66,6 +75,16 @@ function attach({ getWindow, db }) {
       await compila('.modal input', 'Voce di prova')
       await compila('.modal textarea', 'Descrizione del prompt')
       await compila('.modal textarea[spellcheck=false]', corpo)
+      getWindow().setSize(980, 640)
+      wc.setZoomFactor(1.25)
+      await attendi(`(() => {
+        const corpo = document.querySelector('.prompter-corpo').getBoundingClientRect()
+        const dialogo = document.querySelector('.prompter-dialog').getBoundingClientRect()
+        const salva = document.querySelector('.prompter-dialog .btn-primary').getBoundingClientRect()
+        return innerWidth < 900 && corpo.width >= dialogo.width * 0.85 && corpo.bottom <= salva.top && salva.bottom <= innerHeight
+      })()`)
+      wc.setZoomFactor(1)
+      getWindow().setSize(...dimensioni)
       await click('.modal .btn-primary', 'Salva')
       await attendi("!document.querySelector('.modal')")
       await compila('input[aria-label="Cerca prompt"]', 'Voce di prova')
@@ -97,6 +116,19 @@ function attach({ getWindow, db }) {
 
       await click('.nav-item', 'Pratiche')
       await click('.page-head button', 'Nuovo archivio')
+      await compila('.modal select', '2023')
+      getWindow().setSize(980, 640)
+      wc.setZoomFactor(1.25)
+      await attendi(`(() => {
+        const risultati = document.querySelector('.archivio-risultati')
+        const pagine = document.querySelector('.archivio-dialog .pagination')
+        const esporta = document.querySelector('.archivio-dialog .btn-primary').getBoundingClientRect()
+        return innerWidth < 900 && risultati && pagine && risultati.scrollWidth <= risultati.clientWidth + 1 &&
+          risultati.scrollHeight > risultati.clientHeight && pagine.getBoundingClientRect().bottom <= esporta.top &&
+          esporta.bottom <= innerHeight
+      })()`)
+      wc.setZoomFactor(1)
+      getWindow().setSize(...dimensioni)
       await compila('.modal select', '2025')
       await compila('.modal input[type=date]:last-of-type', '2025-01-01')
       const selezionaAnno = () => js("document.querySelector('.modal .row > label input[type=checkbox]').click()")

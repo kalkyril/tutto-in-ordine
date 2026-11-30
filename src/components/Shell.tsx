@@ -33,13 +33,23 @@ export function Sidebar() {
     { page: 'prompter', label: 'Prompter', icon: List },
   ]
   const active = route.page === 'pratica' ? 'pratiche' : route.page === 'parcelle' || route.page === 'dapagare' ? 'pagamenti' : route.page
+  const elencoNav = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const elenco = elencoNav.current
+    if (!elenco) return
+    const mostraAttiva = () => elenco.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' })
+    mostraAttiva()
+    const osservatore = new ResizeObserver(mostraAttiva)
+    osservatore.observe(elenco)
+    return () => osservatore.disconnect()
+  }, [active])
   return (
     <nav className="sidebar" id="sidebar" aria-label="Navigazione principale">
       <div className="brand" title={nomeAttivita(settings)}>
         {settings.brand_logo && <img className="brand-logo" src={settings.brand_logo} alt="" />}
         <span className="brand-text"><span className="brand-name">{nomeAttivita(settings)}</span><span className="brand-app">TIO</span></span>
       </div>
-      <div className="nav-list">
+      <div className="nav-list" ref={elencoNav}>
         {[{ label: 'Lavoro', items: items.slice(0, 4) }, { label: 'Gestione', items: items.slice(4, 7) }, { label: 'Strumenti', items: items.slice(7) }].map((group) => (
           <div className="nav-group" key={group.label}>
             <p className="nav-section">{group.label}</p>

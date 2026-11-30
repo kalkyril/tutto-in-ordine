@@ -202,3 +202,44 @@
 .import-parti-elenco { max-height: 280px; overflow: auto; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; }
 .import-parti-elenco thead th { position: sticky; top: 0; background: var(--surface); }
 .editor-conta { margin: 4px 2px 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Prompter e archivio Excel */
+.prompter-page { height: 100%; display: flex; flex-direction: column; }
+.prompter-page .search-box, .archivio-filtri .search-box { min-width: 0; }
+.prompter-page .search-box input, .archivio-filtri input, .archivio-filtri select { min-width: 0; }
+.prompter-page .prompter-list { min-height: 0; max-height: none; padding: 0; }
+.prompter-list ul { list-style: none; padding: 0; margin: 0; }
+.prompter-list li + li { border-top: 1px solid var(--border); }
+.prompter-list .contact { padding: 10px 14px; min-height: 44px; border-radius: 0; }
+.prompter-list .contact:focus-visible { outline-offset: -2px; }
+.prompter-list .grow { gap: 2px; overflow-wrap: anywhere; }
+.prompter-list small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.prompter-page .pagination { padding-bottom: 0; }
+
+.prompter-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.prompter-form .prompter-corpo { block-size: clamp(8rem, 32vh, 24rem); resize: vertical; }
+.prompter-dialog .modal-foot, .archivio-dialog .modal-foot { flex-wrap: wrap; flex-shrink: 0; }
+
+.archivio-dialog .modal-body { display: flex; flex-direction: column; gap: 10px; }
+.archivio-filtri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; }
+.archivio-filtri .search-box { grid-column: 1 / -1; max-width: none; }
+.archivio-dialog .archivio-risultati { flex: 0 1 auto; min-height: min(5rem, 100%); max-height: 44vh; }
+.archivio-risultati .table { table-layout: fixed; }
+.archivio-risultati th:first-child { width: 44px; }
+.archivio-risultati th:nth-child(2) { width: 20%; }
+.archivio-risultati th:last-child { width: 22%; }
+.archivio-risultati th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); }
+.archivio-risultati td { overflow-wrap: anywhere; }
+.archivio-risultati tr { cursor: default; }
+.archivio-risultati input:focus-visible { scroll-margin-block-start: 2.75rem; }
+.archivio-dialog .pagination { padding: 0; }
+
+@media (max-width: 660px) {
+  .archivio-filtri { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-height: 560px) {
+  .prompter-form .prompter-corpo { block-size: clamp(6rem, 26vh, 14rem); }
+  .archivio-dialog .archivio-risultati { max-height: 36vh; }
+  .archivio-risultati .table :is(th, td) { padding-block: 6px; }
+  .archivio-anteprima { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+}

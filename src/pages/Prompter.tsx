@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ClipboardCopy, List, Plus, Search, Trash2 } from 'lucide-react'
+import { ClipboardCopy, Plus, Search, Trash2 } from 'lucide-react'
 import { api } from '../api'
 import { usePagination } from '../components/Pagination'
-import { Btn, Empty, Field, FormGrid, Input, Modal, PageHeader, Textarea, useAction, useFeedback } from '../components/ui'
+import { Btn, Empty, Field, Input, Modal, PageHeader, Textarea, useAction, useFeedback } from '../components/ui'
 import { confrontaAlfanumerico } from '../lib/ordinamenti'
 import { normalizzaRicerca } from '../lib/recapiti'
 import type { Prompt } from '../types'
@@ -33,7 +33,7 @@ function EditorPrompt({ prompt, onClose }: { prompt: Bozza; onClose: () => void 
           await run(() => api.remove('prompt', id))) onClose()
     } finally { setOccupato(false) }
   }
-  return <Modal title={f.id ? 'Modifica prompt' : 'Nuovo prompt'} width={780} onClose={() => { if (!occupato) onClose() }}
+  return <Modal title={f.id ? 'Modifica prompt' : 'Nuovo prompt'} className="prompter-dialog" width={780} onClose={() => { if (!occupato) onClose() }}
     footer={<>
       {f.id && <Btn variant="danger" disabled={occupato} onClick={elimina}><Trash2 size={15} /> Elimina</Btn>}
       <div className="spacer" />
@@ -41,12 +41,10 @@ function EditorPrompt({ prompt, onClose }: { prompt: Bozza; onClose: () => void 
       <Btn variant="ghost" disabled={occupato} onClick={onClose}>Annulla</Btn>
       <Btn variant="primary" disabled={!valido || occupato} onClick={salva}>Salva</Btn>
     </>}>
-    <form onSubmit={e => { e.preventDefault(); void salva() }}>
-      <FormGrid cols={1}>
-        <Field label="Titolo *"><Input required value={f.titolo} onChange={e => setF({ ...f, titolo: e.target.value })} /></Field>
-        <Field label="Descrizione"><Textarea rows={2} value={f.descrizione} onChange={e => setF({ ...f, descrizione: e.target.value })} /></Field>
-        <Field label="Corpo del prompt *"><Textarea required rows={14} spellCheck={false} value={f.corpo} onChange={e => setF({ ...f, corpo: e.target.value })} /></Field>
-      </FormGrid>
+    <form className="prompter-form" onSubmit={e => { e.preventDefault(); void salva() }}>
+      <Field label="Titolo *"><Input required value={f.titolo} onChange={e => setF({ ...f, titolo: e.target.value })} /></Field>
+      <Field label="Descrizione"><Textarea rows={2} value={f.descrizione} onChange={e => setF({ ...f, descrizione: e.target.value })} /></Field>
+      <Field label="Corpo del prompt *"><Textarea className="prompter-corpo" required spellCheck={false} value={f.corpo} onChange={e => setF({ ...f, corpo: e.target.value })} /></Field>
       <button type="submit" hidden />
     </form>
   </Modal>
@@ -58,6 +56,7 @@ export default function Prompter() {
   const [tentativo, riprova] = useState(0)
   const [q, setQ] = useState('')
   const [prompt, setPrompt] = useState<Bozza | null>(null)
+  const elenco = useRef<HTMLDivElement>(null)
   const apertura = useRef(0)
   const run = useAction()
 
@@ -81,6 +80,8 @@ export default function Prompter() {
       .sort((a, b) => confrontaAlfanumerico(a.titolo, b.titolo) || a.id - b.id)
   }, [voci, q])
   const { visible, controls } = usePagination(rows, q)
+  const primaVoce = visible[0]?.id
+  useEffect(() => { if (elenco.current) elenco.current.scrollTop = 0 }, [primaVoce, q])
   const nuovo = () => { apertura.current++; setPrompt({ titolo: '', descrizione: '', corpo: '' }) }
   const apri = async (id: number) => {
     const corrente = ++apertura.current
@@ -88,7 +89,7 @@ export default function Prompter() {
     if (voce && corrente === apertura.current) setPrompt(voce)
   }
 
-  return <div className="page">
+  return <div className="page prompter-page">
     <PageHeader title="Prompter" subtitle={voci ? `${rows.length} prompt` : undefined}
       actions={<Btn variant="primary" onClick={nuovo}><Plus size={16} /> Nuovo prompt</Btn>} />
     <div className="toolbar"><div className="search-box"><Search size={15} />
@@ -96,14 +97,13 @@ export default function Prompter() {
     </div></div>
     {errore && <Btn onClick={() => riprova(i => i + 1)}>Riprova a caricare i prompt</Btn>}
     {!voci && !errore && <p role="status">Caricamento dei prompt…</p>}
-    {voci && (rows.length ? <div className="list-pane">
-      {visible.map(voce => <button key={voce.id} className="contact" onClick={() => apri(voce.id)}>
-        <span className="avatar"><List size={16} /></span>
-        <span className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+    {voci && (rows.length ? <div className="list-pane prompter-list" ref={elenco}><ul aria-label="Prompt salvati">
+      {visible.map(voce => <li key={voce.id}><button className="contact" onClick={() => apri(voce.id)}>
+        <span className="grow">
           <b>{voce.titolo}</b>{voce.descrizione && <small className="muted">{voce.descrizione}</small>}
         </span>
-      </button>)}
-    </div> : <Empty title={q.trim() ? 'Nessun risultato' : 'Nessun prompt salvato'} />)}
+      </button></li>)}
+    </ul></div> : <Empty title={q.trim() ? 'Nessun risultato' : 'Nessun prompt salvato'} />)}
     {controls}
     {prompt && <EditorPrompt prompt={prompt} onClose={() => setPrompt(null)} />}
   </div>
