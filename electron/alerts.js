@@ -69,16 +69,13 @@ function collectDueRows(now, graceHours) {
   const d = db.getDb()
   const settings = db.getSettings()
   const startHour = Number.isFinite(settings.ora_default_giornata) ? settings.ora_default_giornata : 9
-  const fired = d.prepare('INSERT OR IGNORE INTO alert_fired(key) VALUES(?)')
-  const isFired = d.prepare('SELECT 1 FROM alert_fired WHERE key = ?')
-  const out = []
+  const candidati = new Map()
+  const inizioTolleranza = now.getTime() - graceHours * 3600 * 1000
 
   const consider = (key, trigger, event, build) => {
-    if (now < trigger) return
-    if (isFired.get(key)) return
-    fired.run(key)
-    if (now.getTime() - event.getTime() > graceHours * 3600 * 1000) return // troppo vecchio: niente notifica
-    out.push(build())
+    if (now < trigger || candidati.has(key)) return
+    // I promemoria più vecchi vengono segnati come emessi anche quando non generano una notifica.
+    candidati.set(key, event.getTime() < inizioTolleranza ? null : build)
   }
 
   const scad = d.prepare(`SELECT s.*, p.titolo AS pratica_titolo, p.numero AS pratica_numero
@@ -150,17 +147,23 @@ function collectDueRows(now, graceHours) {
       let mins = []
       try { mins = JSON.parse(s.promemoria || '[]') } catch { mins = [] }
       if (mins.includes(0)) continue // già notificata "alla scadenza"
-      const key = `late:s:${s.id}:${s.data_ora}`
-      if (isFired.get(key)) continue
-      fired.run(key)
-      if (now.getTime() - event.getTime() > graceHours * 3600 * 1000) continue
-      out.push({
+      consider(`late:s:${s.id}:${s.data_ora}`, lateAt, event, () => ({
         titolo: `${TIPO_LABEL[s.tipo] || 'Scadenza'} scaduta: ${s.titolo}`,
         corpo: `${fmt(event, !s.tutto_il_giorno)}${s.pratica_titolo ? '\n' + s.pratica_titolo : ''}`,
         tipo: 'ritardo', rif_tipo: 'scadenza', rif_id: s.id, pratica_id: s.pratica_id,
-      })
+      }))
     }
   }
+  if (!candidati.size) return []
+  // Un solo passaggio in SQLite, anche quando all'apertura vanno registrati migliaia di promemoria arretrati.
+  const inseriti = d.prepare(`INSERT INTO alert_fired(key, fired_at)
+    SELECT candidato.value, (SELECT datetime('now','localtime'))
+    FROM json_each(?) AS candidato
+    WHERE NOT EXISTS (SELECT 1 FROM alert_fired WHERE key = candidato.value)
+    RETURNING key`).all(JSON.stringify([...candidati.keys()]))
+  const nuovi = new Set(inseriti.map(({ key }) => key))
+  const out = []
+  for (const [key, build] of candidati) if (build && nuovi.has(key)) out.push(build())
   return out
 }
 

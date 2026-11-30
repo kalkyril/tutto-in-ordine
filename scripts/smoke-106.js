@@ -48,6 +48,14 @@ function attach({ getWindow, db }) {
       await click('.nav-item', 'Prompter')
       await attendi("document.querySelector('.list-pane .contact b')?.textContent === 'Prompt 1'")
       assert.equal(await js("document.querySelector('.nav-item[aria-current=page]').previousElementSibling.innerText.trim()"), 'Editor PDF')
+      const dimensioni = getWindow().getSize()
+      getWindow().setSize(980, 640)
+      await attendi(`(() => {
+        const lista = document.querySelector('.nav-list')
+        const bordo = lista.getBoundingClientRect().bottom
+        return innerHeight <= 640 && [...lista.querySelectorAll('.nav-item')].every(voce => voce.getBoundingClientRect().bottom <= bordo + 1)
+      })()`)
+      getWindow().setSize(...dimensioni)
       assert.equal(await js("document.querySelectorAll('.list-pane .contact b')[9].textContent"), 'Prompt 10')
       await click('.pagination button', 'Successiva')
       await attendi("document.querySelector('.list-pane .contact b')?.textContent === 'Prompt 61'")

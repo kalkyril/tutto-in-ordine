@@ -124,19 +124,13 @@
 .crea-documento .check { white-space: normal; }
 /* formato scelto: la nota resta leggibile sul fondo colorato (contrasto ≥ 4,5:1 in chiaro e in scuro) */
 
-/* con il gruppo Strumenti le voci sono nove: su schermi bassi la barra laterale si compatta e resta tutta visibile */
+/* La barra laterale si compatta quando lo spazio verticale è ridotto. */
 @media (max-height: 820px) {
   .sidebar .nav-list { gap: 12px; }
   .sidebar .nav-group { gap: 1px; }
   .sidebar .nav-item { min-height: 34px; padding-top: 5px; padding-bottom: 5px; }
   .sidebar .nav-section { padding-bottom: 3px; }
   .sidebar .brand { padding-bottom: 10px; }
-}
-/* Windows alla misura minima (980×640): titolo e menu tolgono ~50 px alla pagina, le voci si stringono ancora un po' */
-@media (max-height: 600px) {
-  .sidebar .nav-list { gap: 8px; }
-  .sidebar .nav-item { min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
-  .sidebar .brand { padding-bottom: 6px; }
 }
 /* selettore Anonimizza / Ripristina: icona e testo con il loro spazio */
 .anonimizza .page-head-actions .segmented button { display: inline-flex; align-items: center; gap: 6px; }
@@ -191,11 +185,16 @@
 .anon-pratica-elenco .ok { color: var(--ok); } .anon-pratica-elenco .avviso { color: var(--warn); }
 @media (max-width: 760px) { .anon-pratica-elenco li { grid-template-columns: 1fr; } }
 
-/* barra laterale a finestra bassa: con «Da pagare» le voci sono dieci e un'etichetta lunga («Documenti e incassi») può andare
- * su due righe; il nome dello studio occupa meno spazio così che tutte restino visibili anche a 640 px */
 @media (max-height: 760px) {
   .sidebar .brand { min-height: 64px; }
   .sidebar .nav-list { gap: 10px; }
+}
+/* Alla misura minima la barra del titolo riduce lo spazio disponibile su Windows. */
+@media (max-height: 680px) {
+  .sidebar .brand { min-height: 60px; padding-bottom: 6px; }
+  .sidebar .nav-list { gap: 6px; }
+  .sidebar .nav-item { min-height: 30px; padding-block: 3px; }
+  .sidebar .nav-bottom { margin-top: 8px; padding-top: 6px; }
 }
 
 /* importazione: scelta del cliente fra le parti dell'intestazione */
