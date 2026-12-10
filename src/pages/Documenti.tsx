@@ -30,8 +30,10 @@ export default function Documenti() {
   const schedaIniziale = useRef<Record<string, Scheda>>({})
   const timer = useRef<number | undefined>(undefined)
   const daSalvare = useRef<ModelloDocumento[] | null>(null)
+  // l'elenco più recente, anche prima che React ridisegni: le modifiche ravvicinate non si annullano a vicenda
+  const modelliAttuali = useRef(modelli)
   const salva = (lista: ModelloDocumento[], subito = false) => {
-    setModelli(lista); daSalvare.current = lista; setStato('in-salvataggio')
+    modelliAttuali.current = lista; setModelli(lista); daSalvare.current = lista; setStato('in-salvataggio')
     window.clearTimeout(timer.current)
     const esegui = async () => { const l = daSalvare.current; if (!l) return; daSalvare.current = null; await run(() => api.setSettings({ modelli_documento: l })); setStato('salvato') }
     if (subito) esegui(); else timer.current = window.setTimeout(esegui, 500)
@@ -39,8 +41,8 @@ export default function Documenti() {
   // uscendo dalla sezione si salva ciò che è rimasto in sospeso
   useEffect(() => () => { window.clearTimeout(timer.current); if (daSalvare.current) api.setSettings({ modelli_documento: daSalvare.current }).catch(() => {}) }, [])
   const m = modelli.find((x) => x.id === scelto) || null
-  const aggiorna = (patch: Partial<ModelloDocumento>) => m && salva(modelli.map((x) => (x.id === m.id ? { ...x, ...patch, aggiornato: new Date().toISOString() } : x)))
-  const aggiungi = (x: ModelloDocumento) => { salva([...modelli, x], true); setScelto(x.id); setNuovo(null) }
+  const aggiorna = (patch: Partial<ModelloDocumento>) => m && salva(modelliAttuali.current.map((x) => (x.id === m.id ? { ...x, ...patch, aggiornato: new Date().toISOString() } : x)))
+  const aggiungi = (x: ModelloDocumento) => { salva([...modelliAttuali.current, x], true); setScelto(x.id); setNuovo(null) }
   const elimina = async () => {
     if (!m || !await confirm({ title: `Eliminare il modello «${m.nome}»?`, text: 'I documenti già creati restano dove li hai salvati.', ok: 'Elimina', danger: true })) return
     if (m.word) await run(() => api.eliminaModelloWord(m.id))
@@ -152,14 +154,27 @@ function Editor({ m, settings, scelta, schedaIniziale, onChange, onCrea, onDupli
             opzioni={{ campiPersonali: m.campiPersonali, onNuovoCampo: (n) => onChange({ campiPersonali: [...new Set([...(m.campiPersonali || []), n])] }) }} />
           {m.firma && !/\{\{\s*firma\s*\}\}/.test(m.corpo) && <p className="muted small">Hai caricato la foto della firma: scrivi {'{{firma}}'} nel testo dove deve comparire (menu «Inserisci campo» › Speciali › Firma).</p>}
         </>}
-        {scheda === 'intestazione' && <section className="modello-blocco">
-          <header><div><h2>Intestazione</h2><p className="muted small">Puoi usare i campi, per esempio {'{{studio.nome}}'}.</p></div>
-            <Segmented value={m.intestazioneSoloPrima ? 'prima' : 'tutte'} onChange={(v: 'tutte' | 'prima') => onChange({ intestazioneSoloPrima: v === 'prima' })} options={[{ id: 'tutte', label: 'In ogni pagina' }, { id: 'prima', label: 'Solo nella prima' }]} /></header>
+        {scheda === 'intestazione' && <section className="modello-blocco testa-blocco">
+          <header><div><h2>Intestazione</h2><p className="muted small">Logo e righe in cima al foglio. Puoi usare i campi, per esempio {'{{studio.nome}}'}.</p></div></header>
+          <fieldset className="testa-opzioni">
+            <legend>Pagine</legend>
+            <div className="testa-pagine" role="radiogroup" aria-label="Pagine con l’intestazione">
+              {([['tutte', 'In ogni pagina', 'La stessa intestazione in cima a tutte le pagine.'], ['prima', 'Solo nella prima pagina', 'Dalla seconda pagina l’intestazione è vuota, come in Word (margine in alto di 2,5 cm). Il piè di pagina resta su tutte.']] as const).map(([k, titolo, descrizione]) => {
+                const on = (m.intestazioneSoloPrima ? 'prima' : 'tutte') === k
+                return <button key={k} type="button" role="radio" aria-checked={on} className={`testa-pagina-scelta${on ? ' on' : ''}`} onClick={() => onChange({ intestazioneSoloPrima: k === 'prima' })}>
+                  <span className="mini-pagine" aria-hidden><i className="con-testa" /><i className={k === 'tutte' ? 'con-testa' : ''} /></span>
+                  <span className="testa-pagina-testo"><b>{titolo}</b><span className="muted small">{descrizione}</span></span>
+                </button>
+              })}
+            </div>
+            <label className="check testa-linea"><input type="checkbox" checked={m.lineaIntestazione !== false} onChange={(e) => onChange({ lineaIntestazione: e.target.checked })} /> Linea tra intestazione e testo</label>
+          </fieldset>
           <ImmagineBlocco titolo="Intestazione" src={m.logo} altezza={m.logoAltezza} allineamento={m.logoAllineamento} max={140} onChange={(logo, logoAltezza, logoAllineamento) => onChange({ logo, logoAltezza, logoAllineamento })} />
           <RigheEditor righe={m.intestazione} titolo="Intestazione" opzioniFont={opzioniFont} nuova={() => rigaVuota()} onChange={(intestazione) => onChange({ intestazione })} />
-          <label className="check"><input type="checkbox" checked={m.lineaIntestazione !== false} onChange={(e) => onChange({ lineaIntestazione: e.target.checked })} /> Linea tra intestazione e testo</label>
-          {m.intestazioneSoloPrima && <p className="muted small">Dalla seconda pagina l’intestazione resta vuota, come in un documento nuovo di Word, con il margine in alto di 2,5 cm.</p>}
-          <Btn size="sm" variant="ghost" className="btn-a-capo" onClick={daParcelle} title="Copia in questo modello intestazione, piè di pagina, immagini e font del modello dei documenti di vendita (Impostazioni › Modello PDF)">Usa intestazione, piè di pagina e font dei documenti di vendita</Btn>
+          <div className="testa-copia">
+            <p className="muted small">Hai già preparato la carta intestata per parcelle e preventivi (Impostazioni › Modello PDF)? Copiala qui: intestazione, piè di pagina, immagini e font.</p>
+            <Btn size="sm" onClick={daParcelle} title="Copia in questo modello intestazione, piè di pagina, immagini e font del modello dei documenti di vendita (Impostazioni › Modello PDF)"><Copy size={14} aria-hidden /> Usa quella dei documenti di vendita</Btn>
+          </div>
         </section>}
         {scheda === 'piede' && <section className="modello-blocco">
           <header><div><h2>Piè di pagina</h2><p className="muted small">In fondo a ogni pagina: sede, recapiti, codice fiscale e partita IVA…</p></div></header>

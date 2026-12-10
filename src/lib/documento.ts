@@ -6,6 +6,8 @@ import { esc } from './format'
 import { famigliaFont, fontFaceCss, nomeFont } from './font-documento'
 import { logoHtml, footerImmagineHtml, righeHtml } from './print'
 import { nomeConTitolo } from './recapiti'
+import { datiDaCodiceFiscale } from './codice-fiscale'
+import { accordaGenere, type Genere } from './genere'
 
 // ------------------------------------------------------------------ campi
 
@@ -26,6 +28,14 @@ export function campiDisponibili(s: Settings): Campo[] {
     { id: 'destinatario.nome_completo', etichetta: 'Titolo e nome', gruppo: 'Destinatario' },
     { id: 'destinatario.telefono', etichetta: 'Telefono', gruppo: 'Destinatario' },
     { id: 'destinatario.sdi', etichetta: 'Codice SDI', gruppo: 'Destinatario' },
+    // 1.0.7: dati di nascita e residenza (procure, deleghe, incarichi), legale rappresentante delle società
+    { id: 'destinatario.sottoscritto', etichetta: '«Il sottoscritto» o «La sottoscritta»', gruppo: 'Destinatario' },
+    { id: 'destinatario.sig', etichetta: '«Sig.» o «Sig.ra»', gruppo: 'Destinatario' },
+    { id: 'destinatario.nato_nata', etichetta: '«nato» o «nata»', gruppo: 'Destinatario' },
+    { id: 'destinatario.luogo_nascita', etichetta: 'Luogo di nascita', gruppo: 'Destinatario' },
+    { id: 'destinatario.data_nascita', etichetta: 'Data di nascita', gruppo: 'Destinatario' },
+    { id: 'destinatario.residenza', etichetta: 'Residenza (indirizzo completo)', gruppo: 'Destinatario' },
+    { id: 'destinatario.rappresentante', etichetta: 'Legale rappresentante', gruppo: 'Destinatario' },
     // 1.0.4: una seconda persona scelta alla creazione (delegato, collega, collaboratore, fornitore…)
     { id: 'persona.nome', etichetta: 'Nome', gruppo: 'Altra persona' },
     { id: 'persona.nome_completo', etichetta: 'Titolo e nome', gruppo: 'Altra persona' },
@@ -36,6 +46,12 @@ export function campiDisponibili(s: Settings): Campo[] {
     { id: 'persona.email', etichetta: 'Email', gruppo: 'Altra persona' },
     { id: 'persona.pec', etichetta: 'PEC', gruppo: 'Altra persona' },
     { id: 'persona.telefono', etichetta: 'Telefono', gruppo: 'Altra persona' },
+    { id: 'persona.sottoscritto', etichetta: '«Il sottoscritto» o «La sottoscritta»', gruppo: 'Altra persona' },
+    { id: 'persona.sig', etichetta: '«Sig.» o «Sig.ra»', gruppo: 'Altra persona' },
+    { id: 'persona.nato_nata', etichetta: '«nato» o «nata»', gruppo: 'Altra persona' },
+    { id: 'persona.luogo_nascita', etichetta: 'Luogo di nascita', gruppo: 'Altra persona' },
+    { id: 'persona.data_nascita', etichetta: 'Data di nascita', gruppo: 'Altra persona' },
+    { id: 'persona.residenza', etichetta: 'Residenza (indirizzo completo)', gruppo: 'Altra persona' },
     { id: 'pratica.numero', etichetta: 'Numero', gruppo: L.pratica },
     { id: 'pratica.titolo', etichetta: 'Titolo', gruppo: L.pratica },
     { id: 'pratica.rg', etichetta: L.rg, gruppo: L.pratica },
@@ -57,16 +73,28 @@ export function campiDisponibili(s: Settings): Campo[] {
   ]
 }
 
-export const RE_CAMPO = /\{\{\s*([\p{L}\p{N}_.\- ]{1,60}?)\s*\}\}/gu
+/**
+ * Un campo tra doppie graffe. 1.0.7: il nome può contenere punteggiatura e caratteri speciali («n° R.G.», «importo (€)»,
+ * «data: inizio», «nome/cognome»…): vale tutto tranne graffe e a capo, fino a 80 caratteri.
+ */
+export const RE_CAMPO = /\{\{([^{}\n\r]{1,80}?)\}\}/gu
+/** Nome del campo come chiave: spazi agli estremi tolti, spazi interni (anche quelli «non divisibili» dell'editor) uniti in uno. */
+export const idCampo = (x: string) => x.replace(/\s+/gu, ' ').trim()
 /** Campi usati dal modello, nell'ordine in cui compaiono (anche quelli liberi, inventati dall'utente). */
 export function campiUsati(m: ModelloDocumento): string[] {
-  const testi = [m.corpo, ...m.intestazione.map((r) => r.testo), ...m.footer.map((r) => r.testo)]
-  return [...new Set(testi.flatMap((t) => [...t.matchAll(RE_CAMPO)].map((x) => x[1].trim())))]
+  const testi = [testoSemplice(m.corpo), ...m.intestazione.map((r) => r.testo), ...m.footer.map((r) => r.testo)]
+  return [...new Set(testi.flatMap((t) => [...t.matchAll(RE_CAMPO)].map((x) => idCampo(x[1])).filter(Boolean)))]
+}
+/** Il testo del corpo senza tag e con le entità decodificate: un campo spezzato dalla formattazione («{{n.<b>giorni</b>}}») resta un campo. */
+function testoSemplice(html: string): string {
+  return html.replace(/<br\s*\/?>|<\/(?:p|div|li|h[1-6]|td|th|tr|blockquote)>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&')
 }
 /** Campi speciali che non si scrivono come testo: la firma è un'immagine del modello, il testo lungo si incolla a parte. */
 export const CAMPI_SPECIALI = new Set(['firma', 'corpo.documento'])
 /** Nome valido per un campo personalizzato («n.giorni», «compenso», «data di consegna»). */
-export const nomeCampoValido = (n: string) => /^[\p{L}\p{N}_.\- ]{1,60}$/u.test(n.trim()) && !/^\s|\s$/.test(n.trim())
+export const nomeCampoValido = (n: string) => /^[^{}\n\r]{1,80}$/u.test(idCampo(n)) && !!idCampo(n)
 
 const dataLunga = (d = new Date()) => d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
 const cittaDa = (capCitta: string) => (capCitta || '').replace(/^\d{5}\s*/, '').replace(/\s*\(.*\)\s*$/, '').trim()
@@ -74,17 +102,70 @@ const cittaDa = (capCitta: string) => (capCitta || '').replace(/^\d{5}\s*/, '').
 /** Valori dei campi a partire da destinatario, pratica e dati dell'attività. */
 /** I campi di una persona dell'archivio con un prefisso («destinatario.», «persona.»). */
 function campiPersona(pre: string, d: Anagrafica | null | undefined): Record<string, string> {
+  const capCitta = d ? [d.cap, d.citta, d.provincia ? `(${d.provincia})` : ''].filter(Boolean).join(' ') : ''
+  const persona = d && d.tipo !== 'azienda'
+  const sesso = persona ? genereDi(d) : undefined
+  const scegli = (m: string, f: string, entrambi: string) => (!persona ? '' : sesso === 'F' ? f : sesso === 'M' ? m : entrambi)
   return {
+    [pre + 'genere']: sesso === 'F' ? 'femminile' : sesso === 'M' ? 'maschile' : '',
+    [pre + 'sottoscritto']: scegli('Il sottoscritto', 'La sottoscritta', 'Il/La sottoscritto/a'), [pre + 'sig']: scegli('Sig.', 'Sig.ra', 'Sig./Sig.ra'),
+    [pre + 'luogo_nascita']: persona ? d.luogo_nascita || '' : '', [pre + 'data_nascita']: persona && d.data_nascita ? dataBreve(d.data_nascita) : '',
+    [pre + 'nato_nata']: scegli('nato', 'nata', 'nato/a'),
+    [pre + 'residenza']: d ? [d.indirizzo, capCitta].filter(Boolean).join(', ') : '', [pre + 'rappresentante']: d?.tipo === 'azienda' ? d.rappresentante || '' : '',
     [pre + 'nome']: d?.denominazione || '', [pre + 'indirizzo']: d?.indirizzo || '',
-    [pre + 'cap_citta']: d ? [d.cap, d.citta, d.provincia ? `(${d.provincia})` : ''].filter(Boolean).join(' ') : '',
+    [pre + 'cap_citta']: capCitta,
     [pre + 'titolo']: d?.tipo !== 'azienda' ? d?.titolo || '' : '', [pre + 'nome_completo']: nomeConTitolo(d), [pre + 'telefono']: d?.telefono || '', [pre + 'sdi']: d?.sdi || '',
     [pre + 'cf']: d?.codice_fiscale || '', [pre + 'piva']: d?.partita_iva || '', [pre + 'email']: d?.email || '', [pre + 'pec']: d?.pec || '',
   }
 }
 /** Campi liberi dei modelli delle versioni precedenti che oggi si compilano dall'altra persona scelta. */
 const ALIAS_PERSONA: Record<string, string> = { 'nome del delegato': 'persona.nome', 'codice fiscale del delegato': 'persona.cf', 'nome del collega': 'persona.nome', 'nome del delegato o della delegata': 'persona.nome' }
+/** Genere della persona fisica: quello scelto in Anagrafica, altrimenti quello del codice fiscale. */
+export const genereDi = (d: Pick<Anagrafica, 'tipo' | 'sesso' | 'codice_fiscale'> | null | undefined): Genere | undefined =>
+  !d || d.tipo === 'azienda' ? undefined : d.sesso === 'M' || d.sesso === 'F' ? d.sesso : datiDaCodiceFiscale(d.codice_fiscale)?.sesso
+/** «31/12/1980» da «1980-12-31». */
+const dataBreve = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso }
+/**
+ * Chiave di confronto dei nomi dei campi scritti a mano: minuscole, senza accenti, punteggiatura e spazi doppi.
+ * Così «{{Luogo di nascita:}}», «{{C.F.}}» e «{{codice fiscale}}» si riconoscono come campi dell'archivio.
+ */
+export const chiaveCampo = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+/** 1.0.7: nomi liberi comuni (anche quelli dei modelli già scritti) per i dati della persona: chiave → campo senza prefisso. */
+const SINONIMI: Record<string, string> = Object.fromEntries(([
+  ['luogo_nascita', ['luogo di nascita', 'luogo nascita', 'nato a', 'nata a', 'nato a nata a', 'nato a a', 'comune di nascita', 'citta di nascita', 'nascita luogo']],
+  ['data_nascita', ['data di nascita', 'data nascita', 'nato il', 'nata il', 'nato il nata il', 'nato a il', 'nascita data']],
+  ['cf', ['codice fiscale', 'cf', 'c f', 'cod fiscale', 'cod fisc', 'codice fisc']],
+  ['piva', ['partita iva', 'p iva', 'piva', 'part iva']],
+  ['residenza', ['residenza', 'residente in', 'residente a', 'indirizzo di residenza', 'indirizzo completo']],
+  ['rappresentante', ['legale rappresentante', 'rappresentante legale', 'in persona del legale rappresentante', 'rappresentante']],
+  ['nato_nata', ['nato nata', 'nato a nata', 'nato o nata']],
+] as const).flatMap(([campo, nomi]) => nomi.map((n) => [n, campo])))
+/** Chi è la seconda persona nei nomi liberi: «… del delegato», «… della delegata», «… del collega». */
+const RE_DELLA_PERSONA = /\s+(?:del|della|dello)\s+(?:delegat[oa](?:\s+o\s+della\s+delegata)?|collega|persona|procuratore|procuratrice)$/
+/** Il campo dell'archivio che corrisponde a un nome libero, se c'è («luogo di nascita del delegato» → persona.luogo_nascita). */
+export function campoDaSinonimo(id: string): string | undefined {
+  const c = chiaveCampo(id)
+  if (ALIAS_PERSONA[c]) return ALIAS_PERSONA[c]
+  const persona = RE_DELLA_PERSONA.test(c), base = c.replace(RE_DELLA_PERSONA, '')
+  const campo = SINONIMI[base]
+  return campo ? (persona ? 'persona.' : 'destinatario.') + campo : undefined
+}
+/**
+ * Valore di un campo: per nome esatto, poi per sinonimo e infine ignorando maiuscole e punteggiatura
+ * («{{Destinatario.CF}}» come «{{destinatario.cf}}»). Vuoto se non c'è.
+ */
+export function valoreCampo(v: Record<string, string>, id: string): string {
+  const k = idCampo(id)
+  if (v[k]) return v[k]
+  const sin = campoDaSinonimo(k)
+  if (sin && v[sin]) return v[sin]
+  const c = chiaveCampo(k)
+  if (!c) return ''
+  for (const [n, x] of Object.entries(v)) if (x && chiaveCampo(n) === c) return x
+  return ''
+}
 /** Il modello usa una seconda persona (delegato, collega…)? */
-export const usaAltraPersona = (campi: string[]) => campi.some((c) => c.startsWith('persona.') || c in ALIAS_PERSONA)
+export const usaAltraPersona = (campi: string[]) => campi.some((c) => c.startsWith('persona.') || !!campoDaSinonimo(c)?.startsWith('persona.'))
 
 export function valoriCampi(s: Settings, o: { destinatario?: Anagrafica | null; pratica?: Pratica | null; controparte?: Anagrafica | null; persona?: Anagrafica | null; luogo?: string }): Record<string, string> {
   const st = s.studio, d = o.destinatario, p = o.pratica
@@ -102,7 +183,7 @@ export function valoriCampi(s: Settings, o: { destinatario?: Anagrafica | null; 
 
 /** Sostituisce i campi; quelli senza valore restano visibili tra parentesi, così non passano inosservati. */
 export const compila = (t: string, v: Record<string, string>, html = false) =>
-  t.replace(RE_CAMPO, (tutto, id: string) => { const x = v[id.trim()]; return x ? (html ? esc(x) : x) : html ? `<mark>${esc(tutto)}</mark>` : tutto })
+  t.replace(RE_CAMPO, (tutto, id: string) => { const x = valoreCampo(v, id); return x ? (html ? esc(x) : x) : html ? `<mark>${esc(tutto)}</mark>` : tutto })
 
 // ------------------------------------------------------------------ corpo formattato
 
@@ -428,21 +509,50 @@ export const CORPO_DOCUMENTO = '{{corpo.documento}}'
 export const CAMPO_FIRMA = '{{firma}}'
 const RE_SOLO = (nome: string) => new RegExp(`^\\s*\\{\\{\\s*${nome.replace('.', '\\.')}\\s*\\}\\}\\s*$`)
 /** Sostituisce i campi dentro i pezzi di testo: quelli senza valore restano tra doppie graffe e si segnano come mancanti. */
-function compilaRuns(runs: Run[], v: Record<string, string>): Run[] {
+/**
+ * I campi si cercano nel testo di tutto il paragrafo, non pezzo per pezzo: un campo con una parte in grassetto o in un
+ * altro colore, o spezzato dall'editor, si compila lo stesso, con la formattazione del pezzo in cui comincia.
+ */
+export function compilaRuns(runs: Run[], v: Record<string, string>): Run[] {
+  const testo = runs.map((r) => r.t).join('')
+  const campi = [...testo.matchAll(RE_CAMPO)].map((x) => ({ id: idCampo(x[1]), da: x.index!, a: x.index! + x[0].length, tutto: x[0] }))
+    .filter((x) => x.id && x.id !== 'firma') // la firma è un'immagine: la sistema corpoCompilato
+  if (!campi.length) return runs
   const out: Run[] = []
+  let k = 0, inizio = 0
   for (const r of runs) {
-    let ultimo = 0
-    for (const x of r.t.matchAll(RE_CAMPO)) {
-      const id = x[1].trim()
-      if (id === 'firma') continue // la firma è un'immagine: la sistema corpoCompilato
-      if (x.index! > ultimo) out.push({ ...r, t: r.t.slice(ultimo, x.index) })
-      const val = v[id]
-      out.push(val ? { ...r, t: val } : { ...r, t: x[0], m: true })
-      ultimo = x.index! + x[0].length
+    const fine = inizio + r.t.length
+    let i = inizio
+    while (i < fine) {
+      while (k < campi.length && campi[k].a <= i) k++
+      const c = campi[k]
+      if (!c || c.da >= fine) { out.push({ ...r, t: testo.slice(i, fine) }); break }
+      if (c.da > i) { out.push({ ...r, t: testo.slice(i, c.da) }); i = c.da; continue }
+      if (c.da === i) { const val = valoreCampo(v, c.id); out.push(val ? { ...r, t: val } : { ...r, t: c.tutto, m: true }) }
+      i = Math.min(fine, c.a)
     }
-    if (ultimo < r.t.length) out.push({ ...r, t: r.t.slice(ultimo) })
+    inizio = fine
   }
   return unisci(out)
+}
+/** Il genere a cui accordare un paragrafo: della persona del primo campo che vi compare, altrimenti del destinatario. */
+function genereParagrafo(testo: string, v: Record<string, string>): Genere | undefined {
+  const codice = (x?: string) => (x === 'femminile' ? 'F' : x === 'maschile' ? 'M' : undefined)
+  for (const x of testo.matchAll(RE_CAMPO)) {
+    const id = idCampo(x[1]), campo = id.startsWith('persona.') || id.startsWith('destinatario.') ? id : campoDaSinonimo(id) || ''
+    if (campo.startsWith('persona.')) return codice(v['persona.genere'])
+    if (campo.startsWith('destinatario.')) return codice(v['destinatario.genere'])
+  }
+  return codice(v['destinatario.genere'])
+}
+/**
+ * 1.0.7: i campi compilati e il testo accordato al genere della persona («Il/La sottoscritto/a» → «La sottoscritta»).
+ * Il testo dentro le doppie graffe non si tocca.
+ */
+function compilaG(runs: Run[], v: Record<string, string>): Run[] {
+  const g = genereParagrafo(runs.map((r) => r.t).join(''), v)
+  const accordati = g ? runs.map((r) => ({ ...r, t: r.t.split(/(\{\{[^{}\n\r]*\}\})/).map((x) => (x.startsWith('{{') ? x : accordaGenere(x, g))).join('') })) : runs
+  return compilaRuns(accordati, v)
 }
 export interface Firma { src: string; altezza: number; allineamento: Allineamento }
 /**
@@ -456,17 +566,17 @@ export function corpoCompilato(m: Pick<ModelloDocumento, 'corpo' | 'firma' | 'fi
     const testo = b.runs.map((r) => r.t).join('')
     if (b.tipo !== 'table' && RE_SOLO('corpo.documento').test(testo)) {
       const lungo = c.corpoDocumento ? blocchiDaHtml(c.corpoDocumento) : []
-      if (lungo.length) { out.push(...lungo.map((x) => ({ ...x, ...(x.tipo !== 'table' && x.tipo !== 'img' && { runs: compilaRuns(x.runs, c.valori) }), ...(x.celle && { celle: x.celle.map((r) => r.map((cella) => compilaRuns(cella, c.valori))) }), ...(b.colonne && { colonne: b.colonne }) }))); continue }
+      if (lungo.length) { out.push(...lungo.map((x) => ({ ...x, ...(x.tipo !== 'table' && x.tipo !== 'img' && { runs: compilaG(x.runs, c.valori) }), ...(x.celle && { celle: x.celle.map((r) => r.map((cella) => compilaG(cella, c.valori))) }), ...(b.colonne && { colonne: b.colonne }) }))); continue }
       out.push({ ...b, runs: [{ t: CORPO_DOCUMENTO, m: true }] }); continue
     }
-    if (b.tipo === 'table') { out.push({ ...b, celle: (b.celle || []).map((r) => r.map((cella) => compilaRuns(cella, c.valori))) }); continue }
+    if (b.tipo === 'table') { out.push({ ...b, celle: (b.celle || []).map((r) => r.map((cella) => compilaG(cella, c.valori))) }); continue }
     if (firma && /\{\{\s*firma\s*\}\}/.test(testo)) {
-      const resto = compilaRuns(b.runs.map((r) => ({ ...r, t: r.t.replace(/\{\{\s*firma\s*\}\}/g, '') })), c.valori)
+      const resto = compilaG(b.runs.map((r) => ({ ...r, t: r.t.replace(/\{\{\s*firma\s*\}\}/g, '') })), c.valori)
       if (resto.some((r) => r.t.trim())) out.push({ ...b, runs: resto })
       out.push({ tipo: 'img', runs: [], src: firma, altezza: Math.min(200, Math.max(20, m.firmaAltezza || 60)), allineamento: m.firmaAllineamento || b.allineamento || 'sinistra', ...(b.colonne && { colonne: b.colonne }) })
       continue
     }
-    out.push({ ...b, runs: compilaRuns(b.runs, c.valori) })
+    out.push({ ...b, runs: compilaG(b.runs, c.valori) })
   }
   // {{firma}} senza immagine: si segnala come campo mancante
   if (!firma) for (const b of out) b.runs = b.runs.flatMap((r) => r.m || !/\{\{\s*firma\s*\}\}/.test(r.t) ? [r] : r.t.split(/(\{\{\s*firma\s*\}\})/).filter(Boolean).map((t) => (t.startsWith('{{') ? { ...r, t, m: true } : { ...r, t })))
@@ -490,8 +600,8 @@ export const TIPI_DOCUMENTO: TipoDocumento[] = [
   { tipo: 'Preventivo', descrizione: 'Offerta con attività, tempi e condizioni', profili: TUTTI, corpo: () => corpo(...DESTINATARIO, '#Preventivo', 'Oggetto: …', '', 'Con riferimento alla Sua richiesta, Le sottopongo la seguente proposta.', '#Attività previste', '- …', '- …', '#Importo e condizioni', 'Importo complessivo: € … oltre IVA e accessori di legge.', 'Validità dell’offerta: 30 giorni dalla data del presente documento.', '', 'Per accettazione', '', '______________________') },
   { tipo: 'Diffida e messa in mora', descrizione: 'Sollecito formale per conto del cliente', profili: ['avvocato'], corpo: () => corpo(...DESTINATARIO, 'Oggetto: diffida e messa in mora', '', 'Per conto e nell’interesse di …, Le comunico che …', '', 'La invito pertanto a provvedere entro e non oltre 15 giorni dal ricevimento della presente. In mancanza, sarò costretto a tutelare i diritti del mio assistito nelle sedi opportune, senza ulteriore avviso.', '', 'Distinti saluti.', '', '{{studio.titolare}}') },
   { tipo: 'Sollecito di pagamento', descrizione: 'Promemoria per un documento non ancora saldato', profili: ['professionista', 'impresa'], corpo: () => corpo(...DESTINATARIO, 'Oggetto: sollecito di pagamento', '', 'Gentile cliente,', 'da un controllo risulta ancora da saldare il documento n. {{numero documento}} del {{data documento}}, per un importo di € {{importo}}.', '', 'La invito a provvedere al pagamento entro 15 giorni con bonifico sul conto {{studio.iban}}. Se ha già pagato, consideri questa comunicazione come non inviata.', ...FIRMA) },
-  { tipo: 'Procura alle liti', descrizione: 'Mandato difensivo da far sottoscrivere al cliente', profili: ['avvocato'], corpo: () => corpo('#Procura alle liti', 'Il/La sottoscritto/a {{destinatario.nome}} (C.F. {{destinatario.cf}}) nomina e costituisce proprio difensore {{studio.titolare}}, conferendo ogni più ampia facoltà di legge, nel procedimento {{pratica.titolo}} ({{pratica.rg}}) davanti a {{pratica.autorita}}.', '', 'Elegge domicilio presso lo studio del difensore.', 'Dichiara di aver ricevuto l’informativa sul trattamento dei dati personali.', '', '{{luogo}}, {{oggi}}', '', 'Firma ______________________', '', 'Per autentica ______________________') },
-  { tipo: 'Delega', descrizione: 'Delega a una persona di fiducia per ritirare, consegnare o firmare per conto del delegante', profili: TUTTI, corpo: () => corpo('#Delega', 'Il/La sottoscritto/a {{destinatario.nome}}, nato/a a {{luogo di nascita}} il {{data di nascita}}, C.F. {{destinatario.cf}}, residente in {{destinatario.indirizzo}}, {{destinatario.cap_citta}},', '', 'DELEGA', '', '{{persona.nome}}, nato/a a {{luogo di nascita del delegato}} il {{data di nascita del delegato}}, C.F. {{persona.cf}}, residente in {{persona.indirizzo}}, {{persona.cap_citta}},', '', 'a {{oggetto della delega}} in suo nome e per suo conto presso {{ufficio}}, sollevando l’ente da ogni responsabilità al riguardo.', '', 'Si allegano copia del documento d’identità del delegante e del delegato.', '', '{{luogo}}, {{oggi}}', '', 'Il delegante ______________________', '', 'Il delegato ______________________') },
+  { tipo: 'Procura alle liti', descrizione: 'Mandato difensivo da far sottoscrivere al cliente', profili: ['avvocato'], corpo: () => corpo('#Procura alle liti', 'Il/La sottoscritto/a {{destinatario.nome}}, {{destinatario.nato_nata}} a {{destinatario.luogo_nascita}} il {{destinatario.data_nascita}} (C.F. {{destinatario.cf}}), residente in {{destinatario.residenza}}, nomina e costituisce proprio difensore {{studio.titolare}}, conferendo ogni più ampia facoltà di legge, nel procedimento {{pratica.titolo}} ({{pratica.rg}}) davanti a {{pratica.autorita}}.', '', 'Elegge domicilio presso lo studio del difensore.', 'Dichiara di aver ricevuto l’informativa sul trattamento dei dati personali.', '', '{{luogo}}, {{oggi}}', '', 'Firma ______________________', '', 'Per autentica ______________________') },
+  { tipo: 'Delega', descrizione: 'Delega a una persona di fiducia per ritirare, consegnare o firmare per conto del delegante', profili: TUTTI, corpo: () => corpo('#Delega', 'Il/La sottoscritto/a {{destinatario.nome}}, {{destinatario.nato_nata}} a {{destinatario.luogo_nascita}} il {{destinatario.data_nascita}}, C.F. {{destinatario.cf}}, residente in {{destinatario.residenza}},', '', 'DELEGA', '', '{{persona.nome}}, {{persona.nato_nata}} a {{persona.luogo_nascita}} il {{persona.data_nascita}}, C.F. {{persona.cf}}, residente in {{persona.residenza}},', '', 'a {{oggetto della delega}} in suo nome e per suo conto presso {{ufficio}}, sollevando l’ente da ogni responsabilità al riguardo.', '', 'Si allegano copia del documento d’identità del delegante e del delegato.', '', '{{luogo}}, {{oggi}}', '', 'Il delegante ______________________', '', 'Il delegato ______________________') },
   { tipo: 'Delega di udienza', descrizione: 'Sostituzione in udienza da parte di un collega (art. 14 L. 247/2012)', profili: ['avvocato'], corpo: () => corpo('#Delega di udienza', 'Il sottoscritto {{studio.titolare}}, con studio in {{studio.indirizzo}}, {{studio.cap_citta}}, difensore di {{destinatario.nome}} nel procedimento {{pratica.titolo}} (R.G. {{pratica.rg}}) pendente davanti a {{pratica.autorita}}, giudice {{pratica.giudice}},', '', 'DELEGA', '', '{{persona.nome_completo}} del Foro di {{foro del collega}} a sostituirlo all’udienza del {{data udienza}} e a compiere tutte le attività processuali necessarie, con ogni facoltà di legge.', '', '{{luogo}}, {{oggi}}', '', '{{studio.titolare}}', '', '______________________') },
   { tipo: 'Incarico professionale', descrizione: 'Conferimento dell’incarico, compenso e trattamento dei dati', profili: ['avvocato', 'professionista'], corpo: () => corpo('#Conferimento di incarico professionale', 'Tra {{destinatario.nome}} (C.F. {{destinatario.cf}}), residente in {{destinatario.indirizzo}}, {{destinatario.cap_citta}}, di seguito «cliente», e {{studio.nome}} (C.F. {{studio.cf}} – P.IVA {{studio.piva}}), con sede in {{studio.indirizzo}}, {{studio.cap_citta}}, di seguito «professionista», si conviene quanto segue.', '#1. Oggetto dell’incarico', '{{pratica.titolo}}: …', '#2. Compenso, spese e tempi', 'Il compenso è determinato in € … oltre accessori di legge, secondo il preventivo allegato. Le spese anticipate sono rimborsate a parte. Tempi previsti: …', '#3. Obblighi delle parti', 'Il cliente fornisce informazioni e documenti completi e veritieri. Il professionista svolge l’incarico con diligenza e informa il cliente sull’andamento dell’attività.', '#4. Recesso', 'Ciascuna parte può recedere con comunicazione scritta; restano dovuti i compensi per l’attività svolta e le spese sostenute.', '#5. Trattamento dei dati personali', 'Il professionista è titolare del trattamento dei dati personali del cliente, trattati per eseguire l’incarico (art. 6, par. 1, lett. b, Regolamento UE 2016/679) e per adempiere agli obblighi di legge, anche fiscali e antiriciclaggio (art. 6, par. 1, lett. c). I dati sono conservati per la durata dell’incarico e per i termini di prescrizione e di legge successivi. Il cliente dichiara di aver ricevuto l’informativa ai sensi dell’art. 13 del Regolamento e può esercitare i diritti previsti dagli artt. 15-22 scrivendo a {{studio.email}}.', '#6. Strumenti di intelligenza artificiale', 'Ai sensi dell’art. 13 della legge 23 settembre 2025, n. 132, il professionista informa il cliente che nello svolgimento dell’incarico può avvalersi di sistemi di intelligenza artificiale solo per attività strumentali e di supporto (per esempio ricerca, sintesi e prima stesura di testi), sempre sotto il proprio controllo: valutazioni, scelte e atti restano frutto della sua attività intellettuale e della sua responsabilità. Sistemi utilizzati: {{sistemi di IA utilizzati}}. Prima di usarli i dati personali e riservati del cliente vengono rimossi o pseudonimizzati, salvo diverso accordo.', '#7. Copertura assicurativa', 'Il professionista dichiara gli estremi della polizza di responsabilità civile professionale: …', '', '{{luogo}}, {{oggi}}', '', 'Il cliente ______________________          Il professionista ______________________') },
   { tipo: 'Informativa privacy', descrizione: 'Informativa sul trattamento dei dati (art. 13 GDPR) per clienti e contatti', profili: ['avvocato', 'professionista', 'impresa'], corpo: () => corpo('#Informativa sul trattamento dei dati personali', 'ai sensi dell’art. 13 del Regolamento UE 2016/679 («GDPR»)', '', 'Gentile {{destinatario.nome}},', 'la presente informativa descrive come trattiamo i Suoi dati personali.', '#1. Titolare del trattamento', '{{studio.nome}}, {{studio.indirizzo}}, {{studio.cap_citta}} – C.F. {{studio.cf}}, P.IVA {{studio.piva}} – email {{studio.email}}, PEC {{studio.pec}}, telefono {{studio.telefono}}.', '#2. Dati trattati', 'Dati anagrafici e di contatto, dati fiscali e di pagamento, documenti e informazioni necessari per l’incarico; solo se indispensabili, categorie particolari di dati (art. 9) o dati giudiziari (art. 10), nei limiti consentiti dalla legge.', '#3. Finalità e basi giuridiche', '- esecuzione dell’incarico e delle misure precontrattuali richieste (art. 6, par. 1, lett. b);', '- adempimento di obblighi di legge, fiscali, contabili e, dove previsti, antiriciclaggio (art. 6, par. 1, lett. c);', '- tutela dei diritti del titolare in sede giudiziaria e gestione di eventuali contestazioni (art. 6, par. 1, lett. f).', '#4. Modalità e conservazione', 'I dati sono trattati con strumenti informatici e cartacei, con misure di sicurezza adeguate, e conservati per la durata del rapporto e successivamente per i termini di prescrizione e gli obblighi di legge (di norma 10 anni).', '#5. Destinatari', 'Collaboratori autorizzati e, quando necessario, commercialista, consulenti, autorità giudiziarie e amministrazioni, istituti bancari, fornitori di servizi informatici nominati responsabili del trattamento. I dati non sono diffusi né trasferiti fuori dallo Spazio economico europeo, salvo con le garanzie previste dal Regolamento.', '#6. Natura del conferimento', 'Il conferimento è necessario per svolgere l’incarico e adempiere agli obblighi di legge; in mancanza non è possibile dare seguito al rapporto.', '#7. Diritti dell’interessato', 'Può chiedere accesso, rettifica, cancellazione, limitazione, portabilità e opporsi al trattamento (artt. 15-22), scrivendo a {{studio.email}}. Ha inoltre diritto di proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).', '', '{{luogo}}, {{oggi}}', '', 'Per presa visione ______________________') },
@@ -579,14 +689,18 @@ export function documentoHtml(m: ModelloDocumento, c: Compilazione, anteprima = 
   const ptNum = ultima ? DIM_PT_RIGA[ultima.dimensione] || 10 : 8
   const stileNum = `font:${ptNum}pt/1.3 ${ultima?.font ? famigliaFont(ultima.font, m.fontPersonali) : famigliaFont(m.fontDocumento, m.fontPersonali)};color:#536276;white-space:nowrap`
   const numeriCss = m.numeriPagina && !anteprima ? `@bottom-right{content:"Pagina " counter(page) " di " counter(pages);${stileNum};vertical-align:top;margin-top:-${ultima ? (ptNum * 1.3).toFixed(2) : 0}pt}` : ''
-  // intestazione solo sulla prima: le pagine seguenti hanno il margine di un documento vuoto di Word
+  // intestazione solo sulla prima: le pagine seguenti hanno il margine di un documento vuoto di Word. Il margine della
+  // pagina resta uguale su tutte (con un margine diverso sulla prima, Chromium sbaglia la posizione del piè di pagina fisso:
+  // dalla seconda pagina spariva o saliva in cima al foglio); lo spazio in più è una riga vuota ripetuta in cima a ogni
+  // pagina, e sulla prima l'intestazione ci si sovrappone
   const soloPrima = !!m.intestazioneSoloPrima && haTesta && !anteprima
+  const spazioAltre = soloPrima ? Math.max(0, margineSenzaIntestazione(mg.sopra) - mg.sopra) : 0
   const linea = m.lineaIntestazione !== false
   return `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${esc(compila(m.nome, v))}</title><style>
   ${fontFaceCss({ ...m, pagamento: [] })}
-  @page{size:A4;margin:${soloPrima ? margineSenzaIntestazione(mg.sopra) : mg.sopra}mm ${mg.lati}mm ${mg.sotto + (m.numeriPagina && !ultima ? 4 : 0)}mm;${numeriCss}}${soloPrima ? `@page:first{margin-top:${mg.sopra}mm}` : ''}*{box-sizing:border-box}
+  @page{size:A4;margin:${mg.sopra}mm ${mg.lati}mm ${mg.sotto + (m.numeriPagina && !ultima ? 4 : 0)}mm;${numeriCss}}*{box-sizing:border-box}
   body{font:${pt}pt/1.5 ${famigliaFont(m.fontDocumento, m.fontPersonali)};color:#14202e;margin:0;${anteprima ? `padding:${mg.sopra}mm ${mg.lati}mm ${mg.sotto}mm;min-height:297mm;position:relative;` : ''}}
-  .testa{${linea ? 'padding-bottom:3.5mm;border-bottom:1pt solid #9aa5b1;' : ''}margin-bottom:7mm}.luogo-data{margin:0;font-variant-numeric:lining-nums}.luogo-data.in-alto{margin:1mm 0 9mm}.luogo-data.in-basso{margin:10mm 0 0;break-inside:avoid;break-before:avoid}
+  .testa{${linea ? 'padding-bottom:3.5mm;border-bottom:1pt solid #9aa5b1;' : ''}margin-bottom:7mm}.luogo-data{margin:0;font-variant-numeric:lining-nums}.luogo-data.in-alto{margin:4mm 0 9mm}.luogo-data.in-basso{margin:10mm 0 0;break-inside:avoid;break-before:avoid}
   .corpo{text-align:${CSS_ALLINEA[m.allineamento || 'sinistra']};${m.allineamento === 'giustificato' ? 'hyphens:auto;' : ''}${m.colonne === 2 ? 'column-count:2;column-gap:9mm;' : ''}}.corpo h1,.corpo h2,.corpo h3,.corpo h4{break-after:avoid}.corpo [data-colonne]{column-count:2;column-gap:9mm;margin:0 0 .55em}
   .corpo p{margin:0 0 .55em;orphans:3;widows:3}.corpo h1{font-size:${Math.max(18, pt + 7)}pt;margin:.6em 0 .35em}.corpo h2{font-size:${Math.max(13.5, pt + 3)}pt;margin:.9em 0 .3em}.corpo h3{font-size:${Math.max(12, pt + 1)}pt;margin:.8em 0 .3em}.corpo h4{font-size:${pt}pt;font-style:italic;margin:.7em 0 .25em}
   .corpo ul,.corpo ol{margin:0 0 .6em;padding-left:7mm}.corpo li{margin:0 0 .2em}mark{background:#fff3b0;color:inherit}
@@ -594,11 +708,11 @@ export function documentoHtml(m: ModelloDocumento, c: Compilazione, anteprima = 
   .corpo table{width:100%;border-collapse:collapse;margin:0 0 .7em;break-inside:auto;text-align:left}.corpo tr{break-inside:avoid}.corpo thead{display:table-header-group}
   .corpo td,.corpo th{border:.6pt solid #8a96a3;padding:1.4mm 2mm;vertical-align:top}.corpo th{background:#eef1f4;font-weight:700}
   .corpo figure{margin:0 0 .6em}.corpo figure img{max-width:100%;height:auto}.corpo hr[data-interruzione]{break-after:page;border:0;margin:0;height:0}
-  .layout{width:100%;border-collapse:collapse}.layout>thead{display:table-header-group}.layout>tfoot{display:table-footer-group}.layout td{padding:0}.riserva{visibility:hidden}
+  .layout{width:100%;border-collapse:collapse}.layout>thead{display:table-header-group}.layout>tfoot{display:table-footer-group}.layout td{padding:0}.riserva{visibility:hidden}.spazio-pagina{height:${spazioAltre}mm}.testa.prima{position:relative;margin-top:-${spazioAltre}mm}
   .piede{font-size:8pt;line-height:1.4;color:#536276;padding-top:4mm;position:relative}${ultima?.allineamento === 'destra' ? '.piede>div:last-of-type{padding-right:30mm}' : ''}.num-pagina{position:absolute;right:0;bottom:0;${stileNum}}
   footer{${anteprima ? `position:absolute;left:${mg.lati}mm;right:${mg.lati}mm;bottom:${Math.max(3, mg.sotto - 2)}mm;` : 'position:fixed;left:0;right:0;bottom:0;'}}
   </style></head><body>
-  ${anteprima ? '' : '<table class="layout"><thead><tr><td>'}${!m.intestazioneSoloPrima || anteprima ? testa : ''}${anteprima ? '' : '</td></tr></thead><tbody><tr><td>'}${m.intestazioneSoloPrima && !anteprima ? testa : ''}
+  ${anteprima ? '' : `<table class="layout"><thead><tr><td>${spazioAltre ? '<div class="spazio-pagina"></div>' : ''}`}${!m.intestazioneSoloPrima || anteprima ? testa : ''}${anteprima ? '' : '</td></tr></thead><tbody><tr><td>'}${m.intestazioneSoloPrima && !anteprima ? testa.replace('<div class="testa">', '<div class="testa prima">') : ''}
   ${pos.alto ? ld : ''}<div class="corpo">${corpoHtml}</div>${pos.alto ? '' : ld}
   ${anteprima ? '' : `</td></tr></tbody><tfoot><tr><td><div class="riserva" aria-hidden="true">${footer}</div></td></tr></tfoot></table>`}
   <footer>${footer}</footer></body></html>`
@@ -640,7 +754,8 @@ export async function documentoEsportabile(m: ModelloDocumento, c: Compilazione)
     return { ...base, src: undefined, runs: senzaSegni(b.runs), ...(b.celle && { celle: b.celle.map((riga) => riga.map(senzaSegni)) }) }
   }))
   const luogoData = testoLuogoData(m, c), pos = posizioneLuogoData(m)
-  const ld = luogoData ? [{ tipo: 'p' as const, allineamento: pos.allineamento, runs: [{ t: luogoData }], ...(pos.alto ? { spazioDopo: 24 } : { spazioPrima: 28 }) }] : []
+  // luogo e data a tutta larghezza anche nei documenti a due colonne, staccati dall'intestazione come nell'anteprima
+  const ld = luogoData ? [{ tipo: 'p' as const, intero: true, allineamento: pos.allineamento, runs: [{ t: luogoData }], ...(pos.alto ? { spazioPrima: 12, spazioDopo: 24 } : { spazioPrima: 28 }) }] : []
   const font = nomeFont(m.fontDocumento, m)
   return {
     titolo: compila(m.nome, v), font, numeriPagina: m.numeriPagina, intestazioneSoloPrima: !!m.intestazioneSoloPrima, lineaIntestazione: m.lineaIntestazione !== false, ...(m.margini && { margini: { ...MARGINI_PREDEFINITI, ...m.margini } }), ...(m.corpoPt && { corpoPt: m.corpoPt }), allineamento: m.allineamento || 'sinistra', colonne: m.colonne === 2 ? 2 : 1,

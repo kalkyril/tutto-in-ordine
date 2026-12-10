@@ -22,11 +22,13 @@ try {
   assert.ok(info.anteprima.includes('Spett.le {{destinatario.nome}}'))
   ok('importazione: file conservato nell’archivio, campi trovati in corpo, intestazione e piè di pagina (anche spezzati)')
 
+  db.setSettings({ studio: { nome: 'Studio', titolare: 'Lara & Paolo' } })
   const r = word.compila(info.id, { 'destinatario.nome': 'Ezio Zanichelli', importo: '€ 1.250,00', 'studio.nome': 'Studio Legale Prova', 'studio.piva': '12345678903', 'pratica.numero': '2026/007' })
   const t = testo(r.buf)
   assert.ok(t.includes('Spett.le Ezio Zanichelli') && t.includes('Importo: € 1.250,00') && t.includes('Studio Legale Prova') && t.includes('P.IVA 12345678903'), t)
   assert.ok(t.includes('{{campo vuoto}}')); assert.deepEqual(r.mancanti, ['campo vuoto'])
   const z = leggiZip(r.buf), originale = leggiZip(carta)
+  assert.match(z.leggi('docProps/core.xml').toString(), /<dc:creator[^>]*>Lara &amp; Paolo<\/dc:creator>/)
   assert.deepEqual(z.nomi, originale.nomi)
   assert.ok(z.leggi('word/media/logo.png').equals(originale.leggi('word/media/logo.png')))
   assert.ok(z.leggi('word/footer1.xml').toString().includes('NUMPAGES') && z.leggi('word/styles.xml').equals(originale.leggi('word/styles.xml')))

@@ -1,3 +1,4 @@
+import { destinatarioParcella } from '../lib/destinatario'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { CalendarRange, Download } from 'lucide-react'
 import { api } from '../api'
@@ -103,7 +104,7 @@ function Scadenzario() {
   // scaduti degli anni precedenti: restano visibili in cima, perché sono ancora da sistemare
   const arretrati = tutti.filter((m) => m.scaduto && m.data < `${anno}-01-01` && anno === new Date().getFullYear())
   const entrata = (m: Movimento) => m.stato === 'incassate' || m.stato === 'da_incassare'
-  const chi = (m: Movimento) => m.fattura ? m.fattura.controparte || undefined : m.parcella ? anagraficaById.get(m.parcella.cliente_id || 0)?.denominazione : anagraficaById.get(m.costo?.fornitore_id || 0)?.denominazione
+  const chi = (m: Movimento) => m.fattura ? m.fattura.controparte || undefined : m.parcella ? destinatarioParcella(m.parcella, anagraficaById)?.denominazione : anagraficaById.get(m.costo?.fornitore_id || 0)?.denominazione
   const esporta = () => {
     const righe = visibili.map((m) => [fmtDate(m.data), NOMI_MOVIMENTO[m.stato], m.descrizione, m.dettaglio, chi(m), praticaById.get(m.pratica_id || 0)?.titolo, (entrata(m) ? m.importo : -m.importo).toFixed(2).replace('.', ','), m.scaduto ? 'Scaduto' : m.previsto ? 'Prevista (uscita ricorrente)' : ''])
     run(() => api.salvaTesto(`Scadenzario-${anno}.csv`, '﻿' + [['Data', 'Stato', 'Voce', 'Dettaglio', 'Cliente / fornitore', L.pratica, 'Importo (€)', 'Note'], ...righe].map((r) => r.map(csvCell).join(';')).join('\r\n')), 'CSV salvato')

@@ -78,7 +78,7 @@ export default function Impostazioni() {
             <p className="muted small">Personalizza l'interfaccia con i dati della tua attività: nome, colore e logo compaiono nel menu laterale, nel titolo della finestra e nei documenti.</p>
             <FormGrid>
               <Field label="Nome dello studio o della ditta"><Input value={d.studio.nome} onChange={(e) => upIn('studio', 'nome', e.target.value)} placeholder={d.profilo === 'ditta' ? 'Es. Impianti Galli' : 'Es. Studio Legale Rossi'} /></Field>
-              <Field label="Il tuo nome (per il saluto)"><Input value={d.studio.titolare || ''} onChange={(e) => upIn('studio', 'titolare', e.target.value)} placeholder={d.profilo === 'ditta' ? 'Es. Marco Galli' : 'Es. Avv. Mario Rossi'} /></Field>
+              <Field label="Il tuo nome (per il saluto)" hint="Il nome del titolare compare anche come autore dei documenti."><Input value={d.studio.titolare || ''} onChange={(e) => upIn('studio', 'titolare', e.target.value)} placeholder={d.profilo === 'ditta' ? 'Es. Marco Galli' : 'Es. Avv. Mario Rossi'} /></Field>
               <Field label="Colore principale" span={2}><ColorPicker value={d.brand_colore} onChange={(c) => up('brand_colore', c)} /></Field>
               <Field label="Logo nel menu laterale" span={2}>
                 <div className="row wrap">
@@ -136,6 +136,7 @@ export default function Impostazioni() {
             <Field label="Domicilio fiscale"><Input value={d.studio.domicilio_fiscale} onChange={(e) => upIn('studio', 'domicilio_fiscale', e.target.value)} placeholder="Via … n. … - CAP Città" /></Field>
             <Field label="IBAN"><Input value={d.studio.iban} onChange={(e) => upIn('studio', 'iban', e.target.value.toUpperCase())} /></Field>
             <Field label="Banca (riga sotto l'IBAN)"><Input value={d.studio.banca} onChange={(e) => upIn('studio', 'banca', e.target.value)} placeholder="PRESSO BANCA … FILIALE DI …" /></Field>
+            {d.profilo === 'avvocato' && <Field label="Polizza RC professionale" hint="Compagnia e numero: compare nei preventivi (art. 12 L. 247/2012)"><Input value={d.studio.polizza || ''} onChange={(e) => upIn('studio', 'polizza', e.target.value)} placeholder="Compagnia Assicurazioni, polizza n. …" /></Field>}
           </FormGrid>
         </section>
       )}

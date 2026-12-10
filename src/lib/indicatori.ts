@@ -1,3 +1,4 @@
+import { destinatarioLocale } from './destinatario'
 // Indicatori (1.0.4): pochi numeri che dicono come va l'attività, calcolati sui dati che TIO ha già.
 // Tempi di incasso, andamento rispetto all'anno prima, peso dei clienti e margine di clienti e lavori.
 import type { Parcella } from '../types'
@@ -54,7 +55,11 @@ export function calcolaIndicatori(x: DatiIndicatori): Indicatori {
   // clienti, nell'anno: documenti di TIO per cliente e fatture emesse lette dal servizio per controparte
   const clienti = new Map<string, { nome: string; fatturato: number; costi: number }>()
   const cliente = (k: string, nome: string) => { let c = clienti.get(k); if (!c) clienti.set(k, (c = { nome, fatturato: 0, costi: 0 })); return c }
-  for (const p of x.parcelle) if (valido(p) && p.data.startsWith(String(anno))) cliente(`c${p.cliente_id ?? 0}`, (p.cliente_id && x.nomeCliente(p.cliente_id)) || 'Senza cliente').fatturato += segno(p) * (p.imponibile || 0)
+  for (const p of x.parcelle) if (valido(p) && p.data.startsWith(String(anno))) {
+    const locale = destinatarioLocale(p)
+    const chiave = locale ? `locale:${locale.partita_iva || locale.codice_fiscale || locale.denominazione}` : `c${p.cliente_id ?? 0}`
+    cliente(chiave, locale?.denominazione || (p.cliente_id && x.nomeCliente(p.cliente_id)) || 'Senza cliente').fatturato += segno(p) * (p.imponibile || 0)
+  }
   const numeriTio = new Set(x.parcelle.filter(valido).map((p) => `${String(p.data).slice(0, 4)}|${String(p.numero).trim().toLowerCase()}`))
   for (const f of x.fatture || []) if (f.verso === 'emessa' && !f.nascosta && f.data.startsWith(String(anno)) && !numeriTio.has(`${f.data.slice(0, 4)}|${f.numero.trim().toLowerCase()}`)) cliente(`f${(f.piva || f.cf || f.controparte || '').toLowerCase()}`, f.controparte || 'Senza nome').fatturato += f.imponibile
   for (const [pid, importo] of costiDi((_, d) => d.startsWith(String(anno)))) { const p = praticaDi.get(pid); if (p?.cliente_id) cliente(`c${p.cliente_id}`, x.nomeCliente(p.cliente_id) || 'Senza cliente').costi += importo }

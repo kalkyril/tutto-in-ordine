@@ -10,7 +10,7 @@ module.exports = function registra({ handle, changed, runAlertCheck, controllaAg
   handle('tariffe:competenze', () => tariffe.competenze())
   handle('tariffe:struttura', (anno, competenza) => tariffe.struttura(Number(anno), Number(competenza)))
   handle('tariffe:valori', (q) => tariffe.valori(q))
-  handle('tariffe:apriSito', async () => { await shell.openExternal(tariffe.PAGE); return true })
+  handle('tariffe:apriSito', async () => { await shell.openExternal('https://www.avvocatoandreani.it/servizi/calcolo-compenso-avvocati-parametri-civili-2014.php'); return true })
 
 
   handle('shell:openExternal', async (url) => {

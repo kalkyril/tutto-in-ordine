@@ -139,6 +139,7 @@ body { font-variant-numeric: tabular-nums; }
 }
 /* finestre basse (circa 1220×772): sul Mac le finestre interne partono sotto i pulsanti della finestra, lo spazio si recupera tra le righe del calcolo */
 @media (min-width: 1150px) and (max-height: 820px) {
+  .modal-body:has(.parc-layout.con-calcolo) { padding-bottom: 6px; }
   .parc-layout.con-calcolo .site-form .srow { padding-block: 1px; }
   .parc-layout.con-calcolo .calc-src { margin: 2px 0 4px; }
   .parc-layout.con-calcolo .site-form .tabs { margin-top: 4px; margin-bottom: 4px; }

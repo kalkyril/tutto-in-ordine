@@ -5,7 +5,7 @@ import { useData } from '../store'
 import { useNav } from '../nav'
 import { Btn, Field, FormGrid, Input, Modal, Select, useAction, useFeedback } from './ui'
 import { AnagraficaForm, PraticaSelect } from './forms'
-import { CAMPI_SPECIALI, campiDisponibili, campiUsati, documentoEsportabile, documentoHtml, FORMATI_DOCUMENTO, modelliDisponibili, TIPI_DOCUMENTO, usaAltraPersona, valoriCampi } from '../lib/documento'
+import { CAMPI_SPECIALI, campiDisponibili, campiUsati, documentoEsportabile, documentoHtml, FORMATI_DOCUMENTO, modelliDisponibili, TIPI_DOCUMENTO, usaAltraPersona, valoreCampo, valoriCampi } from '../lib/documento'
 import { personeDi } from '../lib/persone'
 import { nomeRuolo } from '../lib/recapiti'
 import { EditorTesto } from './EditorTesto'
@@ -53,12 +53,14 @@ export function CreaDocumentoModal({ m, praticaId: praticaIniziale = null, onClo
   // l'etichetta dice a chi serve la seconda persona: «Delegato» nella delega, «Collega» nella delega di udienza
   const etichettaPersona = /udienza/i.test(m.tipo + ' ' + m.nome) ? 'Collega' : /deleg/i.test(m.tipo + ' ' + m.nome) ? 'Delegato' : 'Altra persona'
   const nomi = new Map(campiDisponibili(settings).map((c) => [c.id, `${c.gruppo}: ${c.etichetta.toLowerCase()}`]))
-  const daChiedere = usati.filter((id) => !base[id] && !CAMPI_SPECIALI.has(id))
+  const daChiedere = usati.filter((id) => !valoreCampo(base, id) && !CAMPI_SPECIALI.has(id))
   // {{corpo.documento}}: il testo lungo si incolla qui, con titoli, capitoli, tabelle e immagini
   const conCorpo = !m.word && usati.includes('corpo.documento')
   const [corpoDocumento, setCorpoDocumento] = useState('')
   const [anteprima, setAnteprima] = useState<string | null>(null)
-  const valori = { ...base, ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v.trim())) }
+  const scritti = { ...base, ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v.trim())) }
+  // ogni campo del modello con il suo valore, anche quelli scritti con un altro nome («luogo di nascita», «C.F.»): serve ai modelli Word
+  const valori = { ...scritti, ...Object.fromEntries(usati.map((id) => [id, valoreCampo(scritti, id)]).filter(([, x]) => x)) }
   const [nome, setNome] = useState('')
   const nomeFile = nome || [m.nome, destinatario?.denominazione].filter(Boolean).join(' - ')
   const vai = async () => {

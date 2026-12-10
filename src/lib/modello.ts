@@ -29,3 +29,15 @@ export function modelloEffettivo(s: Settings): ModelloPdf {
   const m = s.modello_pdf
   return m ? { ...d, ...m, intestazione: m.intestazione ?? d.intestazione, pagamento: m.pagamento ?? d.pagamento, footer: m.footer ?? d.footer } : d
 }
+
+export function impaginazionePdf(m: ModelloPdf, proforma: boolean) {
+  const misure = m.impaginazione || {}
+  const misura = (valore: number | undefined, base: number, min: number, max: number) =>
+    Number.isFinite(valore) ? Math.min(max, Math.max(min, valore!)) : base
+  return {
+    sopra: misura(misure.sopra, proforma ? 20 : 16, 5, 40),
+    sotto: misura(misure.sotto, proforma ? 12 : 16, 5, 40),
+    lati: misura(misure.lati, proforma ? 20 : 16, 5, 40),
+    corpoPt: misura(misure.corpoPt, proforma ? 10 : 9, 8, 16),
+  }
+}

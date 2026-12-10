@@ -169,35 +169,37 @@ export default function Pratiche() {
           </div>
         )}
         <div className="table-wrap" {...zona}>
-          <table className="table">
+          <table className="table elenco-pratiche">
             <thead><tr>
               <th style={{ width: 34 }}><input type="checkbox" aria-label="Seleziona tutte" checked={rows.length > 0 && selezionate.length === rows.length} ref={(el) => { if (el) el.indeterminate = selezionate.length > 0 && selezionate.length < rows.length }} onChange={(e) => setSel(e.target.checked ? new Set(rows.map((p) => p.id)) : new Set())} /></th>
               <th style={{ width: 18 }} />
-              {([['numero', 'N.'], ['titolo', 'Titolo'], ['cliente', L.cliente], ['tipo', 'Tipologia'], ['stato', 'Stato'], ['scadenza', 'Prossima scadenza']] as const).map(([k, et]) => (
-                <th key={k} className={k === 'scadenza' ? 'nowrap' : undefined} aria-sort={col?.k === k ? (col.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+              {([['numero', 'N.'], ['titolo', 'Titolo'], ['cliente', L.cliente], ['tipo', 'Tipologia'], ['stato', 'Stato']] as const).map(([k, et]) => (
+                <th key={k} className={'col-' + k} aria-sort={col?.k === k ? (col.dir === 1 ? 'ascending' : 'descending') : 'none'}>
                   <button type="button" className="th-sort" onClick={() => ordinaPer(k)} title="Clicca per ordinare">{et}{col?.k === k && (col.dir === 1 ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />)}</button>
                 </th>
               ))}
-              <th>Compiti</th></tr></thead>
+              <th className="col-avviso" aria-label="Avvisi" /></tr></thead>
             <tbody>
               {visible.map((p) => {
                 const st = stats.get(p.id)
+                const avviso = [st?.late && `${st.late} scadenze in ritardo`, st?.nextScad && `${fmtDate(st.nextScad.data_ora)} · ${st.nextScad.titolo}`, st?.todoOpen && `Compiti aperti: ${st.todoOpen}`].filter(Boolean).join(' · ')
                 return (
                   <tr key={p.id} data-pratica-id={p.id} className={sel.has(p.id) ? 'selected' : undefined} onContextMenu={menuPratica(p)} onClick={() => open(p)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) open(p) }}>
                     <td onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Seleziona ${p.titolo}`} checked={sel.has(p.id)} onChange={(e) => setSel((x) => { const n = new Set(x); if (e.target.checked) n.add(p.id); else n.delete(p.id); return n })} /></td>
                     <td><ColorDot color={p.colore} size={12} /></td>
                     <td className="nowrap">{p.numero}</td>
                     <td><Priorita valore={p.priorita} /> <b>{p.titolo}</b>{p.preferita ? <Star size={12} className="fav" style={{ marginLeft: 6, verticalAlign: '-1px' }} /> : null}</td>
-                    <td className="nowrap">{p.cliente_id ? anagraficaById.get(p.cliente_id)?.denominazione : ''}</td>
-                    <td className="nowrap">{p.tipo}</td>
+                    <td>{p.cliente_id ? anagraficaById.get(p.cliente_id)?.denominazione : ''}</td>
+                    <td>{p.tipo}</td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <select className="stato-inline" value={p.stato || ''} aria-label={`Stato di ${p.titolo}`} onChange={(e) => impostaStato(p, e.target.value)}
                         style={{ boxShadow: `inset 0 0 0 1px ${settings.stati_pratica.find((s) => s.nome === p.stato)?.colore || 'var(--border-strong)'}88` }}>
                         {!settings.stati_pratica.some((s) => s.nome === p.stato) && <option value={p.stato || ''}>{p.stato || '—'}</option>}
                         {settings.stati_pratica.map((s) => <option key={s.nome} value={s.nome}>{s.nome}</option>)}
                       </select></td>
-                    <td className="nowrap">{st?.nextScad ? <span className={`rel rel-${relative(st.nextScad.data_ora).tone}`}>{fmtDate(st.nextScad.data_ora)}</span> : <span className="muted">—</span>}{st && st.late > 0 && <span className="rel rel-late" style={{ marginLeft: 6 }}>{st.late} in ritardo</span>}</td>
-                    <td>{st && st.todoTotal ? st.todoOpen === 1 ? '1 aperto' : `${st.todoOpen} aperti` : <span className="muted">—</span>}</td>
+                    <td className="avviso-pratica">{avviso && <button type="button" className={st?.late ? 'in-ritardo' : ''} title={avviso} aria-label={avviso} onClick={e => { e.stopPropagation(); open(p) }}>
+                      {st?.late ? <AlertTriangle size={16} aria-hidden /> : <span aria-hidden>●</span>}
+                    </button>}</td>
                   </tr>
                 )
               })}

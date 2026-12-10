@@ -26,10 +26,10 @@ try {
   fs.writeFileSync(file, JSON.stringify(changed)); assert.throws(check, /Sorgente MPL/); fs.writeFileSync(file, original)
   ok('sorgenti MPL richiesti anche quando tutti i testi di licenza sono presenti')
   const tar = require('tar'), names = []
-  tar.t({ file: source, sync: true, onReadEntry: entry => names.push(entry.path) })
+  tar.listSync({ file: source, onEntry: entry => names.push(entry.path) })
   assert.ok(names.some(name => name.endsWith('/Cargo.toml'))); assert.ok(names.some(name => name.endsWith('.rs')))
   const font = catalog.components.find(c => c.id === 'liberation-fonts'), fontNames = []
-  tar.t({ file: path.join(fixture, 'licenses', 'native', font.sourceArchive), sync: true, onReadEntry: entry => fontNames.push(entry.path) })
+  tar.listSync({ file: path.join(fixture, 'licenses', 'native', font.sourceArchive), onEntry: entry => fontNames.push(entry.path) })
   for (const suffix of ['/src/LiberationSans-Regular.sfd', '/Makefile', '/COPYING', '/License.txt']) assert.ok(fontNames.some(name => name.endsWith(suffix)))
   ok('archivi forniti contengono sorgenti Rust/SFD, licenze e istruzioni di compilazione')
   const stale = structuredClone(catalog); stale.versions['@napi-rs/canvas'] = '0.0.0'

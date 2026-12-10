@@ -8,12 +8,13 @@ const backup = require('../backup')
 const backupKey = require('../backup-key')
 const ics = require('../ics')
 const { safeName } = require('../files')
+const { autoreDocumento } = require('../autore')
 const docfile = require('../docfile')
 
 module.exports = function registra({ handle, changed, getWindow }) {
   handle('pdf:preview', (html, pagina, alta) => require('../pdf-preview').previewPdf(html, pagina, alta === true))
   handle('pratica:esportaArchivio', async (righe, anno) => {
-    const dati = require('../archivio-xlsx').creaArchivio(righe)
+    const dati = require('../archivio-xlsx').creaArchivio(righe, autoreDocumento(db.getSettings().studio))
     const suffisso = typeof anno === 'string' && /^\d{4}$/.test(anno) ? '-' + anno : ''
     const r = await dialog.showSaveDialog(getWindow(), {
       title: 'Salva archivio Excel', buttonLabel: 'Salva archivio',
@@ -44,33 +45,46 @@ module.exports = function registra({ handle, changed, getWindow }) {
   // Il PDF si salva con la finestra nativa di Mac, Windows e Linux. Se appartiene a una pratica la finestra si apre nella
   // cartella locale della pratica (quella collegata, oppure <Documenti>/TIO/<numero titolo>) e il file salvato viene collegato ai
   // documenti della pratica (nessuna copia). Senza pratica si riparte dall'ultima cartella usata.
-  handle('pdf:print', async (html, nome, praticaId, categoria) => {
-    const pdf = await require('../print-pdf').renderPdf(html)
-      const fileName = safeName(nome || 'documento') + '.pdf'
-      let dest
-      const cartellaPratica = praticaId ? docfile.cartellaPer(praticaId) : null
-      if (process.env.MNGMNT_TEST_PDF_DIR) { // solo per i test automatici (con MNGMNT_TEST_PDF_NELLA_PRATICA salva dove proporrebbe la finestra)
-        dest = path.join(process.env.MNGMNT_TEST_PDF_NELLA_PRATICA && cartellaPratica ? cartellaPratica : process.env.MNGMNT_TEST_PDF_DIR, fileName)
-      } else {
-        const last = db.getSettings().cartella_pdf
-        const startDir = cartellaPratica || (last && fs.existsSync(last) ? last : app.getPath('documents'))
-        const r = await dialog.showSaveDialog(getWindow(), {
-          title: 'Scegli dove salvare il PDF', buttonLabel: 'Salva PDF',
-          defaultPath: path.join(startDir, fileName),
-          filters: [{ name: 'PDF', extensions: ['pdf'] }],
-          properties: ['createDirectory', 'showOverwriteConfirmation'],
-        })
-        if (r.canceled || !r.filePath) return null
-        dest = /\.pdf$/i.test(r.filePath) ? r.filePath : r.filePath + '.pdf'
-        if (!cartellaPratica) db.setSettings({ cartella_pdf: path.dirname(dest) })
-      }
-      fs.writeFileSync(dest, pdf)
-      if (praticaId) { // il PDF resta dove l'utente l'ha salvato: nella pratica compare come collegamento, senza una seconda copia
-        docfile.collega(praticaId, dest, { categoria: categoria === 'Documenti' ? 'Documenti' : 'Parcelle' })
-        changed('documenti')
-      }
-      if (!process.env.MNGMNT_TEST_PDF_DIR) shell.showItemInFolder(dest)
-      return dest
+  async function salvaDocumento(dati, nome, praticaId, categoria, estensione) {
+    const fileName = safeName(nome || 'documento') + '.' + estensione
+    const formato = estensione === 'pdf' ? 'PDF' : 'Excel'
+    let dest
+    const cartellaPratica = praticaId ? docfile.cartellaPer(praticaId) : null
+    if (process.env.MNGMNT_TEST_PDF_DIR) { // solo per i test automatici (con MNGMNT_TEST_PDF_NELLA_PRATICA salva dove proporrebbe la finestra)
+      dest = path.join(process.env.MNGMNT_TEST_PDF_NELLA_PRATICA && cartellaPratica ? cartellaPratica : process.env.MNGMNT_TEST_PDF_DIR, fileName)
+    } else {
+      const last = db.getSettings().cartella_pdf
+      const startDir = cartellaPratica || (last && fs.existsSync(last) ? last : app.getPath('documents'))
+      const r = await dialog.showSaveDialog(getWindow(), {
+        title: 'Scegli dove salvare il file ' + formato, buttonLabel: 'Salva ' + formato,
+        defaultPath: path.join(startDir, fileName),
+        filters: [{ name: formato, extensions: [estensione] }],
+        properties: ['createDirectory', 'showOverwriteConfirmation'],
+      })
+      if (r.canceled || !r.filePath) return null
+      dest = r.filePath.toLowerCase().endsWith('.' + estensione) ? r.filePath : r.filePath + '.' + estensione
+      if (!cartellaPratica) db.setSettings({ cartella_pdf: path.dirname(dest) })
+    }
+    fs.writeFileSync(dest, dati)
+    if (praticaId) { // il PDF resta dove l'utente l'ha salvato: nella pratica compare come collegamento, senza una seconda copia
+      docfile.collega(praticaId, dest, { categoria: categoria === 'Documenti' ? 'Documenti' : 'Parcelle' })
+      changed('documenti')
+    }
+    if (!process.env.MNGMNT_TEST_PDF_DIR) shell.showItemInFolder(dest)
+    return dest
+  }
+  handle('pdf:print', async (html, nome, praticaId, categoria, anonimo) => {
+    const autore = anonimo ? '' : autoreDocumento(db.getSettings().studio)
+    const pdf = await require('../print-pdf').renderPdf(html, autore)
+    return salvaDocumento(pdf, nome, praticaId, categoria, 'pdf')
+  })
+  handle('parcella:excel', (id, nome) => {
+    const p = db.getParcella(id)
+    if (p?.tipo !== 'proforma') throw new Error('Seleziona una nota pro forma')
+    if (p.importazione && !JSON.parse(p.importazione).verificato) throw new Error('Verifica i dati importati prima di esportare')
+    const cliente = p.cliente_id ? db.get('anagrafica', p.cliente_id) : JSON.parse(p.destinatario_locale || 'null')
+    const dati = require('../archivio-xlsx').creaNotaExcel(p, cliente, db.getSettings())
+    return salvaDocumento(dati, nome, p.pratica_id, 'Parcelle', 'xlsx')
   })
 
 

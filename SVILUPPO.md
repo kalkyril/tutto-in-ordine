@@ -31,7 +31,7 @@ npm run dist:win     # installer .exe (Windows 64 bit)
 
 **Prima uscita pubblica: 1.0.0 (versione 1.0), per decisione del titolare.** Le numerazioni 1.3/1.4 nello storico sono build interne precedenti al lancio. Il numero 1.0.0 è applicato; la prova manuale su un PC Windows reale è stata rimandata per decisione del titolare e restano le prove automatiche del workflow.
 
-Ogni push su `main` e ogni pull request avviano le verifiche su Windows e macOS. Prima di inviare il tag, prova il commit candidato su un branch `codex/release-1.0.6` oppure avvia manualmente **Verifica e installer** dal branch che contiene il commit. In entrambi i casi GitHub prova anche gli installer, avvia gli eseguibili impacchettati su Windows e macOS e verifica il sito su Linux. Controlla che tutte le prove siano verdi sullo stesso commit che riceverà il tag. Se il merge su `main` ne crea uno nuovo, avvia **Run workflow** su `main`. Gli artefatti `registri-windows-latest` e `registri-macos-latest` contengono i registri della suite e di Electron. Gli artefatti `prove-pacchetti-*` contengono i risultati dei pacchetti.
+Ogni push su `main` e ogni pull request avviano le verifiche su Windows e macOS. Prima di inviare il tag, prova il commit candidato su un branch `codex/release-1.0.7` oppure avvia manualmente **Verifica e installer** dal branch che contiene il commit. In entrambi i casi GitHub prova anche gli installer, avvia gli eseguibili impacchettati su Windows e macOS e verifica il sito su Linux. Controlla che tutte le prove siano verdi sullo stesso commit che riceverà il tag. Se il merge su `main` ne crea uno nuovo, avvia **Run workflow** su `main`. Gli artefatti `registri-windows-latest` e `registri-macos-latest` contengono i registri della suite e di Electron. Gli artefatti `prove-pacchetti-*` contengono i risultati dei pacchetti.
 
 1. Per il primo lancio aggiorna la versione (`npm version 1.0.0 --no-git-tag-version`) e lo [storico](CHANGELOG.md), poi salva in Git.
 2. Soltanto al momento della pubblicazione crea e invia il tag: `git tag v1.0.0 && git push origin v1.0.0`.
@@ -98,6 +98,7 @@ Ogni scenario ha un tempo massimo (`MNGMNT_TEST_MAX_MIN`, predefinito 15 minuti)
 | `smoke-profilo-ditta` | nel profilo ditta Agenda, Panoramica, stampa e scheda della pratica non parlano di udienze |
 | `smoke-103` | ruoli e contatti per pratica, limite di 25, selezione multipla, cliente principale e cronologia, ricerca in rubrica, documenti e accessibilità |
 | `smoke-105` | editor dei documenti (interlinea, spazio prima e dopo, sottolineature colorate, colore del testo), linea dell’intestazione, luogo e data, «Tariffa totale» e parcella dalle voci, rate con l’ultima scadenza |
+| `smoke-107` | dati di nascita in Anagrafica (data dal codice fiscale) e nei documenti, campi con punteggiatura, scheda Intestazione, PDF con intestazione solo sulla prima e piè di pagina su ogni pagina, preventivo con procedimento per nome e dati dell’incarico |
 | `smoke-axe` | rapporto dettagliato di accessibilità (diagnostico, senza riga RISULTATO) |
 
 Gli scenari non usano pause fisse: `scripts/lib/attesa.js` allunga le attese in base al carico e aspetta che la pagina smetta di cambiare. Lo scenario `smoke-ditta` (riordino trascinando) è sensibile al carico del computer.

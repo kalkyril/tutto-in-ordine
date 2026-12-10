@@ -278,6 +278,9 @@ function open(dir, { restoring = false } = {}) {
   // Colonne facoltative che le versioni precedenti ignorano: la versione dello schema non cambia.
   { const c = db.prepare('PRAGMA table_info(pratiche)').all().map((x) => x.name); for (const nome of ['persone', 'ruolo']) if (!c.includes(nome)) db.exec(`ALTER TABLE pratiche ADD COLUMN ${nome} TEXT`) }
   if (!db.prepare('PRAGMA table_info(anagrafica)').all().some((c) => c.name === 'indirizzi')) db.exec('ALTER TABLE anagrafica ADD COLUMN indirizzi TEXT')
+  // 1.0.7: luogo e data di nascita e genere («M», «F», vuoto = non specificato) della persona fisica, legale rappresentante della società: si compilano da soli nei
+  // documenti (procura, delega, incarico). Colonne facoltative che le versioni precedenti ignorano: lo schema non cambia.
+  { const c = db.prepare('PRAGMA table_info(anagrafica)').all().map((x) => x.name); for (const nome of ['luogo_nascita', 'data_nascita', 'rappresentante', 'sesso']) if (!c.includes(nome)) db.exec(`ALTER TABLE anagrafica ADD COLUMN ${nome} TEXT`) }
   // 1.0.5: «Tariffa totale» di un'attività: compenso deciso a corpo, senza tempo × tariffa oraria (NULL = a ore).
   // Colonna facoltativa: la tariffa oraria salvata accanto (totale ÷ ore) fa sì che le versioni precedenti mostrino lo stesso valore.
   if (!db.prepare('PRAGMA table_info(ore)').all().some((c) => c.name === 'tariffa_totale')) db.exec('ALTER TABLE ore ADD COLUMN tariffa_totale REAL')
@@ -312,6 +315,10 @@ function open(dir, { restoring = false } = {}) {
     CREATE INDEX IF NOT EXISTS idx_rate_documento ON rate_documento(parcella_id, data);`)
   if (!db.prepare('PRAGMA table_info(pagamenti)').all().some((c) => c.name === 'conto_id')) db.exec('ALTER TABLE pagamenti ADD COLUMN conto_id INTEGER REFERENCES conti(id) ON DELETE SET NULL')
   { const c = db.prepare('PRAGMA table_info(costi)').all().map((x) => x.name); if (!c.includes('conto_id')) db.exec('ALTER TABLE costi ADD COLUMN conto_id INTEGER REFERENCES conti(id) ON DELETE SET NULL'); if (!c.includes('pagata_il')) db.exec('ALTER TABLE costi ADD COLUMN pagata_il TEXT') }
+  // 1.0.7: dati del preventivo dell'avvocato (controparte, ufficio giudiziario, complessità, polizza, acconto: JSON). Facoltativa.
+  if (!db.prepare('PRAGMA table_info(anagrafica)').all().some(c => c.name === 'cf_automatico')) db.exec('ALTER TABLE anagrafica ADD COLUMN cf_automatico INTEGER')
+  if (!db.prepare('PRAGMA table_info(parcelle)').all().some(c => c.name === 'destinatario_locale')) db.exec('ALTER TABLE parcelle ADD COLUMN destinatario_locale TEXT')
+  if (!db.prepare('PRAGMA table_info(parcelle)').all().some((c) => c.name === 'dati_preventivo')) db.exec('ALTER TABLE parcelle ADD COLUMN dati_preventivo TEXT')
   // 1.0.4: priorità della pratica (0 bassa, 1 media, 2 alta), come quella dei compiti. Colonna facoltativa: la versione dello schema non cambia.
   if (!db.prepare('PRAGMA table_info(pratiche)').all().some((c) => c.name === 'priorita')) db.exec('ALTER TABLE pratiche ADD COLUMN priorita INTEGER NOT NULL DEFAULT 1')
   db.exec("UPDATE parcelle SET incassato = netto WHERE stato = 'pagata' AND incassato = 0")
@@ -767,7 +774,7 @@ function creaNotaCredito(id, data = new Date().toISOString().slice(0, 10)) {
     if (f.tipo !== 'parcella') throw new Error('La nota di credito si emette soltanto per una fattura')
     if (!['emessa', 'pagata'].includes(f.stato)) throw new Error('Si può stornare soltanto una fattura emessa')
     if (db.prepare("SELECT 1 FROM parcelle WHERE tipo='nota_credito' AND storno_di=?").get(f.id)) throw new Error('Questa fattura ha già una nota di credito')
-    const campi = ['pratica_id', 'cliente_id', 'sg_perc', 'cpa_perc', 'iva_perc', 'rit_perc', 'bollo', 'compensi', 'spese_generali', 'cpa', 'imponibile', 'iva', 'spese_esenti', 'ritenuta', 'totale', 'netto', 'contributo_nome', 'contributo_ritenuta']
+    const campi = ['pratica_id', 'cliente_id', 'destinatario_locale', 'sg_perc', 'cpa_perc', 'iva_perc', 'rit_perc', 'bollo', 'compensi', 'spese_generali', 'cpa', 'imponibile', 'iva', 'spese_esenti', 'ritenuta', 'totale', 'netto', 'contributo_nome', 'contributo_ritenuta']
     const nc = saveParcella({
       ...Object.fromEntries(campi.map((k) => [k, f[k]])), ...nextParcellaNumero(Number(data.slice(0, 4)), 'nota_credito'),
       tipo: 'nota_credito', data, stato: 'emessa', storno_di: f.id,

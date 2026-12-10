@@ -143,7 +143,8 @@
   .dash-card { max-height: none; }
   .dash-body { overflow: visible; }
 }
-@media (min-width: 901px) and (max-width: 1180px) and (min-height: 681px) {
+/* 1.0.7: due colonne fino a 1320 px (prima 1180): a 1220 la terza colonna, «Pratiche attive», andava a capo a ogni parola */
+@media (min-width: 901px) and (max-width: 1320px) and (min-height: 681px) {
   .dashboard-board { grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: minmax(0,1fr) minmax(0,1fr); }
   .dashboard-board > :first-child { grid-row: span 2; }
 }

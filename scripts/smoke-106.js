@@ -151,7 +151,7 @@ function attach({ getWindow, db }) {
       await click('.nav-item', 'Anagrafica')
       await attendi("document.querySelector('.list-pane .contact b')?.textContent === 'Anna Verdi'")
       await compila('select[aria-label="Ordina anagrafica"]', 'cognome')
-      await attendi("document.querySelector('.list-pane .contact b')?.textContent === 'Zeno Ammannati'")
+      await attendi("document.querySelector('.list-pane .contact b')?.textContent === 'Ammannati Zeno'")
       prossimoControllo()
       console.log(`RISULTATO: ${superate}/5 controlli superati`)
       app.exit(0)

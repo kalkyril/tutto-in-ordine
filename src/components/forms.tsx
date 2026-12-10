@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react'
 import { api } from '../api'
 import { useData } from '../store'
@@ -9,6 +9,8 @@ import { PROMEMORIA_OPZIONI, nuovo as nuovoNome, tipiScadenza } from '../lib/def
 import { SelezioneContatti } from './SelezioneContatti'
 import { aiutoFrecce, navigaConFrecce } from '../lib/frecceModulo'
 import { todayStr } from '../lib/dates'
+import { partiNome } from '../lib/ordinamenti'
+import { datiDaCodiceFiscale } from '../lib/codice-fiscale'
 import { normalizeUrl, parseNumber } from '../lib/format'
 import type { Anagrafica, Indirizzo, Link, PersonaPratica, Pratica, Recapiti, Recapito, RuoloPersona, Scadenza, Todo } from '../types'
 import { ETICHETTE_EMAIL, ETICHETTE_INDIRIZZO, ETICHETTE_TELEFONO, TITOLI_PERSONA, leggiIndirizzi, leggiRecapiti, nomeRuolo, ruoliAnagrafica, scriviIndirizzi, scriviRecapiti } from '../lib/recapiti'
@@ -45,23 +47,53 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
   const [collegate, setCollegate] = useState<{ pratica_id: number; ruolo: RuoloPersona }[]>(collegateIniziali)
   const [daCollegare, setDaCollegare] = useState<number | null>(null)
   const set = (k: keyof Anagrafica, v: any) => setF((x) => ({ ...x, [k]: v }))
+  // la data di nascita si ricava dal codice fiscale, finché non la si scrive a mano
+  const [dataDaCf, setDataDaCf] = useState(false)
+  // il genere si propone dal codice fiscale finché non lo si sceglie a mano
+  const sessoScelto = useRef(!!item?.sesso)
+  const [sessoDaCf, setSessoDaCf] = useState(false)
+  const [cfManuale, setCfManuale] = useState(item?.cf_automatico === 0 || (!!item?.codice_fiscale && item.cf_automatico !== 1))
+  const { nome, cognome } = partiNome(f)
+  const [calcolo, setCalcolo] = useState<typeof import('../lib/calcolo-cf') | null>(null)
+  useEffect(() => { void import('../lib/calcolo-cf').then(setCalcolo) }, [])
+  const nomeAmbiguo = !f.nome?.trim() && !f.cognome?.trim() && (f.denominazione || '').trim().split(/\s+/).length > 2
+  const proposto = nomeAmbiguo || f.tipo === 'azienda' ? '' : calcolo?.calcolaCodiceFiscale(nome, cognome, f.data_nascita || '', f.luogo_nascita || '', f.sesso) || ''
+  const automatico = f.tipo !== 'azienda' && !cfManuale
+  const codice = automatico ? proposto : f.codice_fiscale || ''
+  let aiutoCf = 'Per il calcolo servono nome, cognome, genere, data e comune o Stato di nascita.'
+  if (cfManuale) aiutoCf = 'Codice inserito a mano.'
+  else if (nomeAmbiguo) aiutoCf = 'Per un nominativo composto, specifica il nome o il cognome nei campi per il calcolo.'
+  else if (proposto) aiutoCf = `Calcolato per ${nome} · ${cognome}. Puoi modificarlo a mano.`
+  else if (calcolo && nome && cognome && f.sesso && f.data_nascita && f.luogo_nascita) aiutoCf = 'Controlla i dati di nascita. Per comuni omonimi specifica anche la provincia tra parentesi.'
+  const setCodiceFiscale = (cf: string) => {
+    setCfManuale(true)
+    const dati = f.tipo !== 'azienda' ? datiDaCodiceFiscale(cf) : null
+    const data = dati && (!f.data_nascita || dataDaCf), sesso = dati && !sessoScelto.current
+    setF((x) => ({ ...x, codice_fiscale: cf, ...(data && { data_nascita: dati.data }), ...(sesso && { sesso: dati.sesso }) }))
+    if (data) setDataDaCf(true)
+    if (sesso) setSessoDaCf(true)
+  }
   // finché non si sceglie il tipo a mano, una ragione sociale («… S.r.l.», «Studio …», «… Soc. Coop.») lo imposta su Società / Ente
   const tipoScelto = useRef(!!item?.tipo)
-  const setNome = (v: string) => setF((x) => ({ ...x, denominazione: v, ...(!tipoScelto.current && { tipo: FORMA_SOCIETARIA.test(v) ? 'azienda' : 'persona' }) }))
+  const setNome = (v: string) => setF((x) => ({ ...x, denominazione: v, nome: null, cognome: null, ...(!tipoScelto.current && { tipo: FORMA_SOCIETARIA.test(v) ? 'azienda' : 'persona' }) }))
   const inSalvataggio = useRef(false)
   const save = async () => {
-    if (!f.denominazione?.trim() || inSalvataggio.current) return
+    if (!f.denominazione?.trim() || (automatico && !calcolo) || inSalvataggio.current) return
     inSalvataggio.current = true
     try {
       const chiave = (x: { pratica_id: number; ruolo: string }) => `${x.pratica_id}-${x.ruolo}`
-      const prima = new Set(collegateIniziali.map(chiave)), dopo = new Set(collegate.map(chiave))
+      // 1.0.7: una pratica scelta nell'elenco ma non ancora aggiunta con «Collega» si collega lo stesso: era facile perderla
+      const finali = daCollegare && !piena && !collegate.some((x) => x.pratica_id === daCollegare && x.ruolo === (f.ruolo || 'cliente')) ? [...collegate, { pratica_id: daCollegare, ruolo: (f.ruolo || 'cliente') as RuoloPersona }] : collegate
+      const prima = new Set(collegateIniziali.map(chiave)), dopo = new Set(finali.map(chiave))
       const modifiche = [
         ...collegateIniziali.filter(x => !dopo.has(chiave(x))).map(x => ({ ...x, collega: false })),
-        ...collegate.filter(x => !prima.has(chiave(x))).map(x => ({ ...x, collega: true })),
+        ...finali.filter(x => !prima.has(chiave(x))).map(x => ({ ...x, collega: true })),
       ]
-      const contatto = { ...f, ...scriviRecapiti(rec), indirizzi: scriviIndirizzi(indirizzi), denominazione: f.denominazione.trim(),
+      const contatto = { ...f, codice_fiscale: codice, cf_automatico: automatico ? 1 : 0, ...scriviRecapiti(rec), indirizzi: scriviIndirizzi(indirizzi), denominazione: f.denominazione.trim(),
         nome: f.tipo === 'azienda' ? null : f.nome?.trim() || null, cognome: f.tipo === 'azienda' ? null : f.cognome?.trim() || null,
-        titolo: f.tipo === 'azienda' ? null : f.titolo?.trim() || null, sdi: f.sdi?.trim().toUpperCase() || null }
+        titolo: f.tipo === 'azienda' ? null : f.titolo?.trim() || null, sdi: f.sdi?.trim().toUpperCase() || null,
+        luogo_nascita: f.tipo === 'azienda' ? null : f.luogo_nascita?.trim() || null, sesso: f.tipo === 'azienda' ? null : f.sesso === 'M' || f.sesso === 'F' ? f.sesso : null, data_nascita: f.tipo === 'azienda' ? null : f.data_nascita || null,
+        rappresentante: f.tipo === 'azienda' ? f.rappresentante?.trim() || null : null }
       const r = await run(() => api.salvaContatto(contatto, modifiche), 'Salvato')
       if (r) { onSaved?.(r); onClose() }
     } finally {
@@ -77,8 +109,8 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
   const collega = () => { if (!daCollegare || piena) return; const ruolo = (f.ruolo || 'cliente') as RuoloPersona; setCollegate((l) => (l.some((x) => x.pratica_id === daCollegare && x.ruolo === ruolo) ? l : [...l, { pratica_id: daCollegare, ruolo }])); setDaCollegare(null) }
   const updInd = (i: number, patch: Partial<Indirizzo>) => setIndirizzi((l) => l.map((x, j) => (j === i ? { ...x, ...patch } : x)))
   return (
-    <Modal title={f.id ? 'Modifica anagrafica' : 'Nuova anagrafica'} onClose={onClose} width={680} hasChanges={collegate !== collegateIniziali} subtitle={aiutoFrecce}
-      footer={<><Btn variant="ghost" onClick={onClose}>Annulla</Btn><Btn variant="primary" onClick={save} disabled={!f.denominazione?.trim()}>Salva</Btn></>}>
+    <Modal title={f.id ? 'Modifica anagrafica' : 'Nuova anagrafica'} onClose={onClose} width={680} hasChanges={collegate !== collegateIniziali || !!daCollegare} subtitle={aiutoFrecce}
+      footer={<><Btn variant="ghost" onClick={onClose}>Annulla</Btn><Btn variant="primary" onClick={save} disabled={!f.denominazione?.trim() || (automatico && !calcolo)}>Salva</Btn></>}>
       <form onKeyDown={navigaConFrecce} onSubmit={(e) => { e.preventDefault(); save() }}>
         <FormGrid>
           <Field label="Ruolo"><Segmented value={f.ruolo as string} onChange={(v) => set('ruolo', v)} options={ruoli.map((r) => ({ id: r.id, label: r.label }))} /></Field>
@@ -88,8 +120,19 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
             <datalist id={datalistTitoli}>{TITOLI_PERSONA.map((t) => <option key={t} value={t} />)}</datalist>
           </Field>}
           <Field label={f.tipo === 'azienda' ? 'Ragione sociale *' : 'Nome e cognome *'} span={f.tipo === 'azienda' ? 2 : undefined}><Input value={f.denominazione || ''} onChange={(e) => setNome(e.target.value)} required /></Field>
-          <Field label="Codice fiscale"><Input value={f.codice_fiscale || ''} onChange={(e) => set('codice_fiscale', e.target.value.toUpperCase())} /></Field>
+          <Field label="Codice fiscale" hint={f.tipo === 'azienda' ? undefined : aiutoCf}><Input value={codice} onChange={(e) => setCodiceFiscale(e.target.value.toUpperCase())} />{cfManuale && f.tipo !== 'azienda' && <Btn type="button" size="sm" onClick={() => setCfManuale(false)}>Usa calcolo automatico</Btn>}</Field>
           <Field label="Partita IVA"><Input value={f.partita_iva || ''} onChange={(e) => set('partita_iva', e.target.value)} /></Field>
+          {f.tipo !== 'azienda' ? <>
+            <Field label="Genere" span={2} hint={sessoDaCf ? 'Proposto dal codice fiscale: nei documenti «Il sottoscritto» o «La sottoscritta», «nato» o «nata»…' : 'Nei documenti: «Il sottoscritto» o «La sottoscritta», «nato» o «nata»…'}>
+              <Segmented value={f.sesso || ''} onChange={(v: string) => { sessoScelto.current = true; setSessoDaCf(false); set('sesso', v || null) }} options={[{ id: 'M', label: 'Uomo' }, { id: 'F', label: 'Donna' }, { id: '', label: 'Non specificato' }]} />
+            </Field>
+            <Field label="Luogo di nascita"><Input value={f.luogo_nascita || ''} onChange={(e) => set('luogo_nascita', e.target.value)} placeholder="Comune (provincia) o Stato estero" maxLength={80} /></Field>
+            <Field label="Data di nascita" hint={dataDaCf ? 'Ricavata dal codice fiscale' : undefined}><Input type="date" value={f.data_nascita || ''} max={todayStr()} onChange={(e) => { setDataDaCf(false); set('data_nascita', e.target.value) }} /></Field>
+          </> : <Field label="Legale rappresentante" hint="Si compila da solo nei documenti, per esempio nella procura" span={2}><Input value={f.rappresentante || ''} onChange={(e) => set('rappresentante', e.target.value)} placeholder="Es. Mario Rossi" maxLength={120} /></Field>}
+          {f.tipo !== 'azienda' && ((f.denominazione || '').trim().includes(' ') || f.nome || f.cognome) && <>
+            <Field label="Nome per il calcolo e l’ordinamento"><Input placeholder={nome} value={f.nome || ''} onChange={e => set('nome', e.target.value)} /></Field>
+            <Field label="Cognome per il calcolo e l’ordinamento" hint="Usato anche nel calcolo del codice fiscale. Specifica qui i cognomi composti."><Input placeholder={cognome} value={f.cognome || ''} onChange={e => set('cognome', e.target.value)} /></Field>
+          </>}
           <Field label="Codice SDI" hint="Codice destinatario per la fattura elettronica (7 caratteri)"><Input value={f.sdi || ''} onChange={(e) => set('sdi', e.target.value.toUpperCase().replace(/\s/g, ''))} maxLength={7} placeholder="Es. M5UXCR1" /></Field>
           <Field label="PEC"><Input type="email" value={f.pec || ''} onChange={(e) => set('pec', e.target.value)} /></Field>
           <ElencoRecapiti titolo="Telefoni" tipo="tel" etichette={ETICHETTE_TELEFONO} righe={rec.telefoni} onChange={(telefoni) => setRec((r) => ({ ...r, telefoni }))} />
@@ -124,10 +167,6 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
             {piena && <span className="hint" role="status">Questa {L.pratica.toLowerCase()} ha già raggiunto il limite di {MAX_ATTORI} contatti.</span>}
             <span className="hint">Il contatto entra nella {L.pratica.toLowerCase()} con il ruolo scelto qui sopra ({nomeRuolo(String(f.ruolo), settings.profilo, L)}).</span>
           </fieldset>
-          {f.tipo !== 'azienda' && <>
-            <Field label="Nome per l’ordinamento"><Input value={f.nome || ''} onChange={e => set('nome', e.target.value)} /></Field>
-            <Field label="Cognome per l’ordinamento" hint="Utile per i cognomi composti"><Input value={f.cognome || ''} onChange={e => set('cognome', e.target.value)} /></Field>
-          </>}
           <Field label="Note" span={2}><Textarea value={f.note || ''} onChange={(e) => set('note', e.target.value)} /></Field>
         </FormGrid>
         <button type="submit" hidden />
@@ -279,20 +318,20 @@ export function PraticaForm({ item, onClose, onSaved }: { item?: Partial<Pratica
             </Field>
             {avvisi.length > 0 && <div style={{ gridColumn: 'span 2' }}>{avvisi.map(([key, conflitti]) => <AvvisoConflitto key={key} conflitti={conflitti} />)}</div>}
             <fieldset className="recapiti" style={{ gridColumn: '1 / -1' }}>
-              <legend>Altre persone</legend>
+              <legend>Altri contatti</legend>
               <span className="hint" role="status">{attori.size} contatti distinti · massimo {MAX_ATTORI}.{troppi ? ' Riduci la selezione prima di salvare.' : attori.size > MAX_ATTORI ? ' Pratica preesistente: puoi mantenere o rimuovere i contatti già presenti.' : ''}</span>
               {persone.map((x, i) => <div key={i} className="recapito-riga persona-riga">
                 <PersonaSelect id={x.id} indice={i} onChange={id => updPersona(i, { id, ...(id && { ruolo: ruoloValido(anagraficaById.get(id)?.ruolo) }) })} />
-                <Select value={x.ruolo} aria-label={`Ruolo della persona ${i + 1}`} onChange={(e) => updPersona(i, { ruolo: e.target.value as RuoloPersona })}>
+                <Select value={x.ruolo} aria-label={`Ruolo del contatto ${i + 1}`} onChange={(e) => updPersona(i, { ruolo: e.target.value as RuoloPersona })}>
                   {ruoliPersona.map((r) => <option key={r} value={r}>{nomeRuolo(r, settings.profilo, L)}</option>)}
                 </Select>
                 {x.id && x.ruolo === 'cliente' && x.id !== f.cliente_id && <Btn type="button" size="sm" onClick={() => promuoviCliente(x.id!)}>Imposta come principale</Btn>}
-                <Btn type="button" size="sm" title="Nuova anagrafica" aria-label={`Nuova anagrafica per la persona ${i + 1}`} onClick={() => setNuovo(i)}><Plus size={14} /></Btn>
-                <button type="button" className="icon-btn" aria-label={`Togli la persona ${i + 1}`} title="Togli" onClick={() => setPersone((l) => l.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
+                <Btn type="button" size="sm" title="Nuova anagrafica" aria-label={`Nuova anagrafica per il contatto ${i + 1}`} onClick={() => setNuovo(i)}><Plus size={14} /></Btn>
+                <button type="button" className="icon-btn" aria-label={`Togli il contatto ${i + 1}`} title="Togli" onClick={() => setPersone((l) => l.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
               </div>)}
               <div className="row wrap">
                 <Btn type="button" size="sm" onClick={() => setSelezioneAperta(true)}>Seleziona contatti…</Btn>
-                <Btn type="button" size="sm" variant="ghost" onClick={() => setPersone((l) => [...l, { id: null, ruolo: 'cliente' }])}><Plus size={14} /> Aggiungi una persona</Btn>
+                <Btn type="button" size="sm" variant="ghost" onClick={() => setPersone((l) => [...l, { id: null, ruolo: 'cliente' }])}><Plus size={14} /> Aggiungi contatti</Btn>
               </div>
               {!persone.length && <span className="hint">{forense ? `Altri ${L.clienti.toLowerCase()}, controparti, colleghi e consulenti che seguono la ${L.pratica.toLowerCase()} con te.` : `Altri clienti, fornitori e collaboratori che lavorano a questa ${L.pratica.toLowerCase()}.`}</span>}
             </fieldset>
@@ -325,7 +364,13 @@ export function PraticaForm({ item, onClose, onSaved }: { item?: Partial<Pratica
           setPersone(l => [...l, ...scelti])
           setSelezioneAperta(false)
         }} />}
-      {nuovo !== null && <AnagraficaForm ruolo={typeof nuovo === 'number' ? persone[nuovo]?.ruolo : nuovo} onClose={() => setNuovo(null)} onSaved={(a) => (typeof nuovo === 'number' ? updPersona(nuovo, { id: a.id }) : set(nuovo === 'cliente' ? 'cliente_id' : 'controparte_id', a.id))} />}
+      {nuovo !== null && <AnagraficaForm ruolo={typeof nuovo === 'number' ? persone[nuovo]?.ruolo : nuovo} onClose={() => setNuovo(null)} onSaved={(a) => {
+        if (typeof nuovo === 'number') { updPersona(nuovo, { id: a.id }); return }
+        // con un cliente (o una controparte) già scelto, il nuovo contatto si aggiunge agli altri contatti invece di sostituirlo
+        const attuale = nuovo === 'cliente' ? f.cliente_id : f.controparte_id
+        if (attuale && attuale !== a.id) setPersone((l) => (l.some((x) => x.id === a.id && x.ruolo === nuovo) ? l : [...l, { id: a.id, ruolo: nuovo }]))
+        else set(nuovo === 'cliente' ? 'cliente_id' : 'controparte_id', a.id)
+      }} />}
     </>
   )
 }

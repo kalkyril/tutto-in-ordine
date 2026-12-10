@@ -1,3 +1,4 @@
+import { destinatarioParcella } from './destinatario'
 // Pacchetto per il commercialista (1.0.4): per un anno o un trimestre, un riepilogo da stampare e i file CSV che si
 // aprono con Excel (separatore «;», virgola decimale, date gg/mm/aaaa), più l'elenco delle contabili da copiare.
 // Logica pura: riceve i dati già letti e restituisce testi; il salvataggio lo fa il processo principale.
@@ -43,11 +44,11 @@ export function pacchettoCommercialista(x: DatiPacchetto): Pacchetto {
   const emessiServ = x.fatture.filter((f) => f.verso === 'emessa' && !f.nascosta && !doppie.has(f.id) && dentro(f.data))
   const docEmessi = csv([
     ['Data', 'Numero', 'Tipo', 'Cliente', 'Partita IVA', 'Codice fiscale', 'Imponibile', 'Cassa', 'IVA', 'Ritenuta', 'Bollo', 'Totale', 'Netto a pagare', 'Incassato', 'Stato', 'Fonte'],
-    ...emessiTio.map((p) => { const c = chi(p.cliente_id); return [d(p.data), p.numero, p.tipo === 'nota_credito' ? 'Nota di credito' : 'Fattura', c?.denominazione, c?.partita_iva, c?.codice_fiscale, n(p.imponibile - (p.cpa || 0)), n(p.cpa || 0), n(p.iva), n(p.ritenuta), n(p.bollo), n(p.totale), n(p.netto), n(p.stato === 'pagata' ? p.netto : p.incassato || 0), p.stato, 'TIO'] }),
+    ...emessiTio.map((p) => { const c = destinatarioParcella(p, x.anagraficaById); return [d(p.data), p.numero, p.tipo === 'nota_credito' ? 'Nota di credito' : 'Fattura', c?.denominazione, c?.partita_iva, c?.codice_fiscale, n(p.imponibile - (p.cpa || 0)), n(p.cpa || 0), n(p.iva), n(p.ritenuta), n(p.bollo), n(p.totale), n(p.netto), n(p.stato === 'pagata' ? p.netto : p.incassato || 0), p.stato, 'TIO'] }),
     ...emessiServ.map((f) => [d(f.data), f.numero, f.tipo === 'TD04' ? 'Nota di credito' : 'Fattura', f.controparte, f.piva, f.cf, n(f.imponibile - (f.cassa || 0)), n(f.cassa || 0), n(f.iva), n(f.ritenuta), n(f.bollo), n(f.totale), n(f.netto), n(f.regolata_il ? f.netto : 0), f.regolata_il ? 'incassata' : 'da incassare', 'Servizio di fatturazione']),
   ])
   const incassi = x.movimenti.filter((m) => m.stato === 'incassate' && dentro(m.data))
-  const fileIncassi = csv([['Data', 'Documento', 'Cliente', 'Importo', 'Conto'], ...incassi.map((m) => [d(m.data), m.descrizione, m.parcella ? chi(m.parcella.cliente_id)?.denominazione : m.fattura?.controparte, n(m.importo), nomeConto(m.conto_id)])])
+  const fileIncassi = csv([['Data', 'Documento', 'Cliente', 'Importo', 'Conto'], ...incassi.map((m) => [d(m.data), m.descrizione, m.parcella ? destinatarioParcella(m.parcella, x.anagraficaById)?.denominazione : m.fattura?.controparte, n(m.importo), nomeConto(m.conto_id)])])
 
   // uscite annotate in TIO: pagate nel periodo, oppure con scadenza nel periodo e ancora da pagare
   const uscite = x.costi.filter((c) => (c.pagata ? dentro(c.pagata_il || c.scadenza || c.data) : dentro(c.scadenza || c.data)))

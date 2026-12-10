@@ -1,12 +1,17 @@
 export interface Anagrafica {
   id: number; tipo: 'persona' | 'azienda'; ruolo: 'cliente' | 'controparte' | 'fornitore' | 'collaboratore' | 'altro'; denominazione: string
   nome?: string | null; cognome?: string | null
+  cf_automatico?: number | null
   codice_fiscale?: string; partita_iva?: string; email?: string; pec?: string; telefono?: string
   indirizzo?: string; cap?: string; citta?: string; provincia?: string; note?: string; created_at: string
   /** 1.0.2: titolo della persona fisica (Avv., Ing., Dott.…), codice destinatario SDI, recapiti con etichetta (JSON di Recapiti) */
   titolo?: string | null; sdi?: string | null; recapiti?: string | null
   /** 1.0.3: altri indirizzi oltre al principale (JSON di Indirizzo[]) */
   indirizzi?: string | null
+  /** 1.0.7: luogo di nascita («Modena (MO)») e data di nascita (AAAA-MM-GG) della persona fisica; legale rappresentante della società */
+  luogo_nascita?: string | null; data_nascita?: string | null; rappresentante?: string | null
+  /** 1.0.7: genere della persona fisica per i documenti («Il sottoscritto» / «La sottoscritta»); null = non specificato */
+  sesso?: 'M' | 'F' | null
 }
 /** Un indirizzo in più del contatto, con la sua etichetta («Sede operativa», «Domicilio», «Cantiere»…). */
 export interface Indirizzo { etichetta: string; indirizzo: string; cap: string; citta: string; provincia: string }
@@ -57,6 +62,9 @@ export interface Parcella {
   contributo_nome?: string | null; contributo_ritenuta?: number; incassi_dettagliati?: number
   /** nota di credito: id della fattura stornata */
   storno_di?: number | null
+  /** 1.0.7: dati del preventivo dell'avvocato (JSON di DatiPreventivo) */
+  destinatario_locale?: string | null
+  dati_preventivo?: string | null
 }
 /** Calendario esterno collegato in sola lettura (provider calendario: gestionale o calendario online). */
 export interface Calendario {
@@ -72,7 +80,9 @@ export interface StatoPratica { nome: string; chiusa: boolean; colore: string }
 export interface Settings {
   profilo: 'avvocato' | 'ditta'
   attivita?: 'studio' | 'professionista' | 'impresa'; contributo_nome?: string; contributo_ritenuta?: boolean
-  studio: { nome: string; indirizzo: string; cap_citta: string; piva: string; cf: string; email: string; pec: string; telefono: string; iban: string; intestazione: string; domicilio_fiscale: string; banca: string; titolare: string }
+  studio: { nome: string; indirizzo: string; cap_citta: string; piva: string; cf: string; email: string; pec: string; telefono: string; iban: string; intestazione: string; domicilio_fiscale: string; banca: string; titolare: string
+    /** 1.0.7: polizza di responsabilità civile professionale (compagnia e numero), proposta nei preventivi */
+    polizza?: string }
   tipi_pratica: string[]; stati_pratica: StatoPratica[]
   promemoria_default: number[]; ora_default_giornata: number
   aliquote: { sg: number; cpa: number; iva: number; rit: number; bollo: number }
@@ -98,6 +108,7 @@ export type TipoTitolo = 'proforma' | 'parcella' | 'preventivo' | 'nota_credito'
 export interface StileTitolo { testo: string; dimensione: number; grassetto: boolean; corsivo: boolean; allineamento: 'sinistra' | 'centro' | 'destra'; font?: string }
 export interface FontDocumento { id: string; nome: string; formato: 'ttf' | 'otf' | 'woff' | 'woff2'; dati: string }
 export interface ModelloPdf {
+  impaginazione?: Partial<MarginiPagina & { corpoPt: number }>
   intestazione: RigaModello[]; pagamento: RigaModello[]; footer: RigaModello[]
   logo: string | null; logoAltezza: number; logoAllineamento: 'sinistra' | 'centro' | 'destra'
   immagineFooter?: string | null; immagineFooterAltezza?: number; immagineFooterAllineamento?: 'sinistra' | 'centro' | 'destra'

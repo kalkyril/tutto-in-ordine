@@ -1,3 +1,4 @@
+import { destinatarioParcella } from './destinatario'
 import type { Anagrafica, Ora, Parcella, Pratica, Settings, Spesa } from '../types'
 import { parse } from './dates'
 import { fmtNum } from './format'
@@ -17,7 +18,7 @@ const TIPO: Record<string, string> = { preventivo: 'Preventivo', parcella: 'Parc
 export function primaNotaCsv(parcelle: Parcella[], anagrafica: Map<number, Anagrafica>, pratiche: Map<number, Pratica>, anno: number, nomeDocumento = 'Parcella'): string {
   const intest = ['Numero', 'Data', 'Tipo', 'Stato', 'Cliente', 'Codice fiscale', 'Partita IVA', 'Pratica', 'Oggetto', 'Compensi', 'Spese generali', 'CPA', 'Imponibile', 'IVA', 'Spese esenti art. 15', 'Bollo', 'Ritenuta', 'Totale', 'Netto a pagare', 'Data pagamento']
   const righe = parcelle.filter((p) => p.anno === anno).sort((a, b) => a.data.localeCompare(b.data) || a.progressivo - b.progressivo).map((p) => {
-    const c = p.cliente_id ? anagrafica.get(p.cliente_id) : undefined, pr = p.pratica_id ? pratiche.get(p.pratica_id) : undefined
+    const c = destinatarioParcella(p, anagrafica), pr = p.pratica_id ? pratiche.get(p.pratica_id) : undefined
     const annullata = p.stato === 'annullata'
     // la nota di credito compensa la fattura stornata: importi negativi
     const v = (n: number) => (annullata ? num(0) : num(p.tipo === 'nota_credito' ? -n : n))
@@ -49,7 +50,7 @@ export function rateAperte(rate: RataBase[], residuoDoc: number, incassato: numb
   if (resta > 0) out.push({ id: null, data: scadenzaNormale, importo: resta / 100, numero: 0, di: ordinate.length })
   return out
 }
-export interface Sollecito { parcella: Parcella; cliente?: Anagrafica; giorni: number; scadenza: string
+export interface Sollecito { parcella: Parcella; cliente?: ReturnType<typeof destinatarioParcella>; giorni: number; scadenza: string
   /** 1.0.4: con un piano di pagamento, la rata più vecchia ancora aperta e l'importo già scaduto */
   rata?: string; importo?: number }
 /** Parcelle emesse e non ancora pagate: giorni dalla scadenza (data di emissione + termine di pagamento), dalla più vecchia. */
@@ -62,7 +63,7 @@ export function solleciti(parcelle: Parcella[], anagrafica: Map<number, Anagrafi
   return parcelle.filter((p) => p.tipo === 'parcella' && p.stato === 'emessa' && residuo(p) > 0).map((p) => {
     const d = parse(p.data, 0) || o
     let sc = p.scadenza_pagamento ? parse(p.scadenza_pagamento, 0) || d : new Date(d.getFullYear(), d.getMonth(), d.getDate() + terminiGiorni)
-    const base = { parcella: p, cliente: p.cliente_id ? anagrafica.get(p.cliente_id) : undefined }
+    const base = { parcella: p, cliente: destinatarioParcella(p, anagrafica) }
     const piano = ratePer.get(p.id) || []
     if (piano.length) {
       // piano di pagamento: conta la rata aperta più vecchia; l'importo è ciò che è già scaduto (o la prossima rata)
@@ -119,6 +120,6 @@ export const csvPratiche = (righe: RedditivitaPratica[]) => '﻿' + [['Pratica',
 /** Una riga per voce, da verificare e adattare al proprio servizio fiscale. Nessuna trasmissione. */
 export function datiFatturazioneCsv(documenti: Parcella[], anagrafica: Map<number, Anagrafica>): string {
   const header=['Documento TIO','Data','Tipo','Cliente','CF','Partita IVA','Indirizzo','CAP','Città','Provincia','PEC','Email','Oggetto','Tipo voce','Descrizione voce','Quantità','Importo unitario','Contributo','Contributo %','IVA %','Ritenuta %','Bollo','Netto documento']
-  const rows=documenti.flatMap(p=>{const c=anagrafica.get(p.cliente_id||0);return (p.voci||[]).map(v=>[p.numero,p.data,TIPO[p.tipo],c?.denominazione,c?.codice_fiscale,c?.partita_iva,c?.indirizzo,c?.cap,c?.citta,c?.provincia,c?.pec,c?.email,p.oggetto,v.tipo,v.descrizione,num(v.quantita),num(v.importo),p.contributo_nome||'CPA',num(p.cpa_perc),num(p.iva_perc),num(p.rit_perc),num(p.bollo),num(p.netto)].map(testo).join(';'))})
+  const rows=documenti.flatMap(p=>{const c=destinatarioParcella(p, anagrafica);return (p.voci||[]).map(v=>[p.numero,p.data,TIPO[p.tipo],c?.denominazione,c?.codice_fiscale,c?.partita_iva,c?.indirizzo,c?.cap,c?.citta,c?.provincia,c?.pec,c?.email,p.oggetto,v.tipo,v.descrizione,num(v.quantita),num(v.importo),p.contributo_nome||'CPA',num(p.cpa_perc),num(p.iva_perc),num(p.rit_perc),num(p.bollo),num(p.netto)].map(testo).join(';'))})
   return '\uFEFF'+[header.join(';'),...rows].join('\r\n')+'\r\n'
 }

@@ -160,7 +160,8 @@ function attach({ getWindow, db }) {
       check('delega: «Delegante» e «Delegato», con prima le persone della pratica e il loro ruolo', !!delegato && !!delegante && /Nella commessa:|Nella pratica:/.test(delegato.gruppi[0]) && /Paolo Neri · Collaboratore/i.test(delegato.gruppi[0]) && /Giulia Rinaldi · Cliente/i.test(delegante.gruppi[0]), JSON.stringify(scelte))
       await js(`(() => { const f=[...document.querySelectorAll('.modal .field')].find(f=>f.querySelector('label')?.textContent==='Delegato'); const s=f.querySelector('select'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s, '${neri.id}'); s.dispatchEvent(new Event('change',{bubbles:true})) })()`); await sleep(400)
       const daScrivere = await js(`[...document.querySelectorAll('.crea-campi label')].map(l=>l.textContent)`)
-      check('nome, codice fiscale e indirizzo del delegato non vanno più scritti a mano', !daScrivere.some((l) => /persona|delegato: nome|codice fiscale del delegato/i.test(l)), JSON.stringify(daScrivere))
+      // 1.0.7: luogo e data di nascita vengono dall'anagrafica; qui i contatti non li hanno, quindi si chiedono
+      check('nome, codice fiscale e indirizzo del delegato non vanno più scritti a mano', !daScrivere.filter((l) => !/nascita/.test(l)).some((l) => /persona|delegato: nome|codice fiscale del delegato/i.test(l)), JSON.stringify(daScrivere))
       await js(`document.querySelector('.crea-formati input[value="docx"]').click()`); await sleep(200)
       const formati = await js(`[...document.querySelectorAll('.crea-formati .formato')].map(l => l.textContent.trim())`)
       check('formati: solo nome ed estensione, senza spiegazioni', formati.length === 7 && formati.every((f) => /^[^()]+ \(\.[a-z]+\)$/.test(f)), JSON.stringify(formati))
@@ -170,7 +171,7 @@ function attach({ getWindow, db }) {
       const nuovo = await attendi(() => docs().find((d) => !primaDoc.has(d.id) && /Delega/.test(d.nome)), 15000)
       const leggiDocx = (f) => { const docx = require('../electron/docx'); const d = docx.apri(fs.readFileSync(f)); return d.nomi.filter((n) => docx.PARTI_TESTO.test(n)).map((n) => docx.testoDi(d.testo(n))).join('\n') }
       const testoDelega = nuovo ? leggiDocx(nuovo.percorso) : ''
-      check('delega creata nella cartella della pratica, compilata con delegante e delegato', /Giulia Rinaldi/.test(testoDelega) && /Paolo Neri/.test(testoDelega) && /NREPLA75C01F257K/.test(testoDelega) && /Via Emilia 10/.test(testoDelega) && !/\{\{persona/.test(testoDelega), testoDelega.slice(0, 300))
+      check('delega creata nella cartella della pratica, compilata con delegante e delegato', /Giulia Rinaldi/.test(testoDelega) && /Paolo Neri/.test(testoDelega) && /NREPLA75C01F257K/.test(testoDelega) && /Via Emilia 10/.test(testoDelega) && !/\{\{persona\.(?!luogo_nascita|data_nascita)/.test(testoDelega), testoDelega.slice(0, 300))
       check('file fuori dalla cartella della pratica: si vede dove sta', (await js(`[...document.querySelectorAll('.card .doc-nome')].find(x=>/^Delega/.test(x.textContent))?.querySelector('small')?.textContent || ''`)).length > 0)
       await shot('104-14-documento-creato')
 
@@ -203,7 +204,8 @@ function attach({ getWindow, db }) {
       await scheda('Spese e budget')
       check('Spese e budget: obiettivo e spese per categoria', /Obiettivo/.test(await text()) && /Spese per categoria/.test(await text()))
       const impostaCampo = (aria, v) => js(`(() => { const i=document.querySelector('input[aria-label=${JSON.stringify(aria)}]'); if(!i) return false; i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i, ${JSON.stringify(v)}); i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new FocusEvent('focusout',{bubbles:true})); i.blur(); return true })()`)
-      check('budget annuo impostato per la categoria dell’affitto', await impostaCampo('Budget annuo per Affitto', '1000')); await attendi(() => db.getSettings().budget?.categorie?.Affitto === 1000, 5000)
+      // 900 €: già il solo affitto di dicembre (750 €) supera l'80%, in qualsiasi mese giri la prova
+      check('budget annuo impostato per la categoria dell’affitto', await impostaCampo('Budget annuo per Affitto', '900')); await attendi(() => db.getSettings().budget?.categorie?.Affitto === 900, 5000)
       await impostaCampo('Obiettivo di incasso dell’anno', '60000'); await sleep(700)
       check('affitto oltre il budget: avviso «Superato» o «Oltre l’80%»', /Superato|Oltre l’80%/.test(await js(`[...document.querySelectorAll('.budget-tabella tr')].find(r=>/Affitto/.test(r.textContent))?.innerText || ''`)))
       check('Spese e budget: nulla esce dai bordi', (await overflow()).length === 0, JSON.stringify(await overflow()))
@@ -211,7 +213,7 @@ function attach({ getWindow, db }) {
       await scheda('Tasse')
       await impostaCampo('Percentuale da mettere da parte', '25'); await sleep(700)
       const bset = db.getSettings().budget || {}
-      check('budget salvato nelle impostazioni', bset.categorie?.Affitto === 1000 && bset.accantonamento === 25 && bset.obiettivo === 60000, JSON.stringify(bset))
+      check('budget salvato nelle impostazioni', bset.categorie?.Affitto === 900 && bset.accantonamento === 25 && bset.obiettivo === 60000, JSON.stringify(bset))
       check('Tasse: da mettere da parte e date di saldo e acconti', /ancora da mettere da parte/.test(await text()) && /30 giugno/.test(await text()) && /30 novembre/.test(await text()))
       await clickText('.budget-sezione .segmented button', 'Stima per regime'); await sleep(700)
       check('Tasse: stima per regime con coefficiente e contributi', db.getSettings().budget?.metodoTasse === 'regime' && (await js(`!!document.querySelector('input[aria-label="Aliquota dei contributi"]')`)))

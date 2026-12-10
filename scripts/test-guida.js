@@ -50,4 +50,6 @@ const sistema = fs.readFileSync(path.join(radice, 'electron/ipc/sistema.js'), 'u
 assert.match(sistema, /handle\('app:guida'/)
 assert.match(main, /voce\('Guida di TIO', 'guida', 'F1'\)/)
 assert.match(fs.readFileSync(path.join(radice, 'src/lib/azioni.ts'), 'utf8'), /id: 'guida'/)
-ok('inclusa nell’installer, aperta da Aiuto › Guida di TIO (F1), dai comandi rapidi e dalle Impostazioni')
+assert.match(fs.readFileSync(path.join(radice, 'src/pages/Dashboard.tsx'), 'utf8'), /api\.apriGuida\(\)/)
+for (const termine of ['Inserisci solo nel documento', 'Salva Excel', 'Apri anteprima con zoom', 'Usa calcolo automatico', 'Guida completa di TIO', 'Avvocato Andreani', 'Duplica come nuova bozza', 'Modifica indirizzo']) assert.ok(html.includes(termine), termine)
+ok('inclusa nell’installer, aperta da Aiuto › Guida di TIO (F1), dai comandi rapidi, dalle Impostazioni e dalla Panoramica')

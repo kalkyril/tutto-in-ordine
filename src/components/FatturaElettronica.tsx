@@ -1,3 +1,4 @@
+import { destinatarioParcella } from '../lib/destinatario'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, FileCode2, Info } from 'lucide-react'
 import { api, type OpzioniFatturaXml } from '../api'
@@ -16,7 +17,7 @@ export function FatturaElettronicaModal({ parcella, onClose }: { parcella: Parce
   const { settings, anagraficaById } = useData()
   const run = useAction()
   const { toast } = useFeedback()
-  const cliente = parcella.cliente_id ? anagraficaById.get(parcella.cliente_id) : null
+  const cliente = destinatarioParcella(parcella, anagraficaById)
   const salvate = (settings.fatturapa || {}) as OpzioniFatturaXml
   const sdi = ((settings.fatturapa_destinatari || {}) as Record<string, { codice?: string; pec?: string }>)[String(parcella.cliente_id)] || {}
   const [liste, setListe] = useState<Liste | null>(null)

@@ -122,7 +122,7 @@ function attach({ getWindow, db }) {
       await shot('103-3-pratica')
       await clickText('.detail-main .btn', 'Modifica'); await sleep(500)
       check('modifica pratica: altre persone con ruolo e «Il tuo ruolo»', await js(`document.querySelectorAll('.modal .persona-riga').length === 2`) && await js(`!!${campo('Il tuo ruolo')} && ${campo('Il tuo ruolo')}.value === 'Difensore'`))
-      await clickText('.modal .recapiti button', 'Aggiungi una persona'); await sleep(300)
+      await clickText('.modal .recapiti button', 'Aggiungi contatti'); await sleep(300)
       await setVal('.modal .persona-riga:nth-of-type(3) select', String(ctr.id)); await sleep(200)
       check('nuova persona: il ruolo proposto è quello della rubrica', await js(`document.querySelectorAll('.modal .persona-riga')[2].querySelectorAll('select')[1].value`) === 'controparte')
       await js(`document.querySelector('.modal-body, .modal').scrollTop = 0; true`)

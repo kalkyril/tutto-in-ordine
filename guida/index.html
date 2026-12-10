@@ -15,7 +15,7 @@
 <div class="guida">
 
 <aside class="indice" aria-label="Indice della guida">
-  <a class="marchio" href="#inizio"><img src="img/icona.png" alt=""><span>Guida di TIO<small>Versione 1.0.5</small></span></a>
+  <a class="marchio" href="#inizio"><img src="img/icona.png" alt=""><span>Guida di TIO<small>Versione 1.0.7</small></span></a>
   <button class="apri-indice" type="button" data-apri-indice aria-expanded="false">Indice</button>
   <nav>
     <div class="cerca">
@@ -145,7 +145,7 @@
 <div class="testo">
 
 <header class="copertina" id="inizio">
-  <p class="sopra">Guida completa · TIO 1.0.5</p>
+  <p class="sopra">Guida completa · TIO 1.0.7</p>
   <h1>Tutto In Ordine, spiegato bene.</h1>
   <p class="sotto">Il manuale di TIO, l’app unica per tutto il lavoro: dall’installazione al primo documento, dall’agenda ai pagamenti e alla fattura elettronica, fino a Documenti, Anonimizza ed Editor PDF, e a come TIO si collega ai programmi che usi già. Gratuito, sul tuo computer, anche senza internet.</p>
 </header>
@@ -171,16 +171,16 @@
 <div class="tabella"><table>
   <thead><tr><th>Sistema</th><th>File da scaricare</th></tr></thead>
   <tbody>
-    <tr><td>Mac con chip Apple (M1, M2…)</td><td><code>TIO-1.0.5-arm64.dmg</code> · macOS 13 Ventura o successivo</td></tr>
-    <tr><td>Mac con processore Intel</td><td><code>TIO-1.0.5.dmg</code> · macOS 13 o successivo</td></tr>
-    <tr><td>Windows</td><td><code>TIO-Setup-1.0.5.exe</code> · Windows 10 o 11 a 64 bit</td></tr>
+    <tr><td>Mac con chip Apple (M1, M2…)</td><td><code>TIO-1.0.7-arm64.dmg</code> · macOS 13 Ventura o successivo</td></tr>
+    <tr><td>Mac con processore Intel</td><td><code>TIO-1.0.7.dmg</code> · macOS 13 o successivo</td></tr>
+    <tr><td>Windows</td><td><code>TIO-Setup-1.0.7.exe</code> · Windows 10 o 11 a 64 bit</td></tr>
   </tbody>
 </table></div>
 <p>L’app occupa circa 420 MB su Mac e 510 MB su Windows, più l’archivio e i backup. Non sai che Mac hai? Menu Apple › <span class="percorso">Informazioni su questo Mac</span>: «Chip Apple M…» indica Apple Silicon, «Processore Intel» un Mac Intel.</p>
 <p>Gli installer sono nella pagina <strong>Releases</strong> del progetto su GitHub, insieme al file <code>SHA256SUMS.txt</code>. Per controllare che il file scaricato sia integro e sia proprio quello pubblicato, confronta il suo codice:</p>
 <ul>
-  <li>Mac, nel Terminale: <code>shasum -a 256 TIO-1.0.5-arm64.dmg</code></li>
-  <li>Windows, nel Prompt dei comandi: <code>certutil -hashfile TIO-Setup-1.0.5.exe SHA256</code></li>
+  <li>Mac, nel Terminale: <code>shasum -a 256 TIO-1.0.7-arm64.dmg</code></li>
+  <li>Windows, nel Prompt dei comandi: <code>certutil -hashfile TIO-Setup-1.0.7.exe SHA256</code></li>
 </ul>
 
 <h3 id="installare-mac">Su Mac</h3>
@@ -194,7 +194,7 @@
 
 <h3 id="installare-windows">Su Windows</h3>
 <ol class="passi">
-  <li>Scarica <code>TIO-Setup-1.0.5.exe</code>. Se il browser dice che il file «non viene scaricato comunemente», scegli di conservarlo (in Edge: menu <strong>…</strong> › <strong>Mantieni</strong> › <strong>Mantieni comunque</strong>).</li>
+  <li>Scarica <code>TIO-Setup-1.0.7.exe</code>. Se il browser dice che il file «non viene scaricato comunemente», scegli di conservarlo (in Edge: menu <strong>…</strong> › <strong>Mantieni</strong> › <strong>Mantieni comunque</strong>).</li>
   <li>Fai doppio clic. Se compare <strong>«Windows ha protetto il PC»</strong> (SmartScreen), premi <strong>Ulteriori informazioni</strong> e poi <strong>Esegui comunque</strong>. L’avviso dipende dalla mancanza di una firma digitale a pagamento.</li>
   <li>Segui l’installazione in italiano: non servono permessi da amministratore. TIO crea l’icona sul desktop e nel menu Start e alla fine si apre.</li>
 </ol>
@@ -305,6 +305,7 @@
 <!-- ================================================================ 4 -->
 <section class="capitolo" id="panoramica">
 <h2><span class="num">4.</span>Panoramica</h2>
+<p>In fondo alla Panoramica trovi <strong>Guida completa di TIO</strong>. Apre questa guida nel browser anche senza connessione.</p>
 <figure><img src="img/funzione-panoramica.webp" width="1600" height="1012" loading="lazy" alt="La Panoramica di TIO di una ditta di esempio"><figcaption>La Panoramica di una ditta di esempio (dati inventati).</figcaption></figure>
 <p>È la prima schermata: la giornata in un colpo d’occhio.</p>
 <ul>
@@ -334,6 +335,7 @@
 <p>Il colore accompagna il lavoro ovunque: in agenda, nella Panoramica, nei documenti contabili.</p>
 
 <h3 id="viste-pratiche">Elenco, schede e filtri</h3>
+<p>Nella vista <strong>Elenco</strong> il titolo ha la colonna più ampia. All’estrema destra, un pallino segnala una scadenza futura o un compito aperto. Un triangolo con punto esclamativo indica una scadenza in ritardo. Passa il puntatore sul simbolo per leggere il riepilogo oppure selezionalo per aprire il lavoro. Quando tutti gli impegni sono conclusi la cella è vuota.</p>
 <p>La sezione mostra i lavori a <strong>schede</strong>, in <strong>elenco</strong> o raggruppati <strong>per stato</strong>. Puoi cercare, filtrare per stato e tipologia, segnare i <strong>preferiti</strong> (stella) che salgono in cima, e selezionarne più di uno per eliminarli insieme.</p>
 
 <h3 id="scheda-pratica">La scheda del lavoro</h3>
@@ -355,13 +357,14 @@
 
 <h3 id="documenti-collegati">Documenti collegati, non copiati</h3>
 <p>TIO non copia i tuoi file: ricorda dove sono. Trascina un file nella scheda Documenti oppure sceglilo; resta nella tua cartella. Se lo sposti o lo rinomini, <strong>Sincronizza</strong> lo ritrova (cerca nelle cartelle indicate in <span class="percorso">Impostazioni › Documenti</span>).</p>
+<p><strong>Anteprima</strong> mostra un file senza aprire altri programmi: PDF e immagini, e anche Word, Excel, PowerPoint, OpenDocument, testo, Markdown, CSV, RTF ed email salvate. Sul Mac usa Quick Look, con l’aspetto esatto del file. Su Windows mostra il contenuto (testo, tabelle e diapositive); l’impaginazione esatta la vedi con «Apri».</p>
 <ul>
   <li><strong>Ricerca nel testo</strong> di PDF, Word, Excel ed email; le <strong>scansioni</strong> si leggono con l’OCR italiano, sul computer.</li>
   <li><strong>Anteprima</strong> dei PDF e delle immagini senza aprire altri programmi; «Mostra nella cartella» per trovarli nel Finder o in Esplora file.</li>
   <li><strong>Sottocartelle:</strong> la cartella del lavoro (o quella del provider) si sfoglia come sul computer: in ogni cartella vedi insieme le sottocartelle e i file, un clic apre la cartella, il percorso in alto riporta indietro. Ogni sottocartella dice quanti file contiene; <strong>Vuota</strong> compare solo se lo è davvero. I file che aggiungi dal computer entrano in elenco da soli quando apri la scheda o torni sulla finestra; un file spostato in un’altra sottocartella resta lo stesso documento. Se togli il collegamento a un file, non torna da solo: lo ricollega <strong>Sincronizza</strong>. <strong>Tutti i file insieme</strong> mostra l’elenco unico.</li>
   <li>Per sicurezza TIO non avvia programmi o script contenuti nei documenti collegati.</li>
 </ul>
-<p><strong>Più persone nello stesso lavoro.</strong> In <strong>Modifica</strong>, oltre a cliente e controparte principali, <strong>Altre persone</strong> aggiunge altri clienti, controparti, fornitori e collaboratori: scegli il contatto dalla rubrica (o creane uno con <strong>+</strong>) e il suo ruolo in questo lavoro. <strong>Il tuo ruolo</strong> è quello che ricopri tu (Difensore, Domiciliatario, Progettista, Direttore dei lavori, CTU… o un testo libero). Con <strong>Seleziona contatti…</strong> scegli il ruolo, cerca in rubrica e spunta più nomi anche con ricerche diverse. Premi <strong>Aggiungi</strong> per inserirli tra le altre persone e <strong>Salva</strong> per confermare la pratica. Ogni lavoro può avere fino a 25 contatti distinti, principali compresi. Ogni persona conta una volta anche quando ha più ruoli e può partecipare ad altri lavori. Le pratiche storiche sopra soglia conservano i collegamenti. Con <strong>Imposta come principale</strong> scegli il cliente proposto per la parcella; il precedente resta tra gli altri clienti. La cronologia registra insieme le variazioni salvate. Per gli studi legali il controllo dei possibili conflitti comprende anche clienti e controparti aggiuntivi.</p>
+<p><strong>Più persone nello stesso lavoro.</strong> In <strong>Modifica</strong>, oltre a cliente e controparte principali, <strong>Altri contatti</strong> aggiunge altri clienti, controparti, fornitori e collaboratori: scegli il contatto dalla rubrica (o creane uno con <strong>+</strong>) e il suo ruolo in questo lavoro. <strong>Il tuo ruolo</strong> è quello che ricopri tu (Difensore, Domiciliatario, Progettista, Direttore dei lavori, CTU… o un testo libero). Con <strong>Seleziona contatti…</strong> scegli il ruolo, cerca in rubrica e spunta più nomi anche con ricerche diverse. Premi <strong>Aggiungi</strong> per inserirli tra le altre persone e <strong>Salva</strong> per confermare la pratica. Ogni lavoro può avere fino a 25 contatti distinti, principali compresi. Ogni persona conta una volta anche quando ha più ruoli e può partecipare ad altri lavori. Le pratiche storiche sopra soglia conservano i collegamenti. Con <strong>Imposta come principale</strong> scegli il cliente proposto per la parcella; il precedente resta tra gli altri clienti. La cronologia registra insieme le variazioni salvate. Per gli studi legali il controllo dei possibili conflitti comprende anche clienti e controparti aggiuntivi.</p>
 
 <h3 id="documenti-cliens">Documenti del provider</h3>
 <p>Se scarichi i documenti dei fascicoli dal tuo gestionale o da un servizio cloud in una cartella del computer, nella scheda Documenti della pratica scegli <strong>Collega cartella del provider…</strong> (oppure, per tutte le pratiche insieme, la cartella principale in <span class="percorso">Impostazioni › Integrazioni › Provider documenti</span>: ogni sottocartella viene abbinata alla sua pratica per numero o titolo). TIO mostra i documenti in tre gruppi:</p>
@@ -438,13 +441,17 @@
 
 <!-- ================================================================ 8 -->
 <section class="capitolo" id="anagrafica">
+
 <h2><span class="num">8.</span>Anagrafica</h2>
-<p>Clienti, controparti, fornitori e altri contatti, persone o società, con dati fiscali (codice fiscale, partita IVA, <strong>codice SDI</strong>), indirizzo, PEC e note.</p>
+<p>Clienti, controparti, fornitori e altri contatti, persone o società, con dati fiscali (codice fiscale, partita IVA, <strong>codice SDI</strong>), indirizzo, PEC e note. Per le persone fisiche anche <strong>genere</strong> (Uomo, Donna, Non specificato), <strong>luogo e data di nascita</strong>: genere e data si ricavano da soli dal codice fiscale. Con il genere i documenti si scrivono al maschile o al femminile: «Il/La sottoscritto/a… nato/a» diventa «La sottoscritta… nata». Per le società il <strong>legale rappresentante</strong>. Questi dati si compilano da soli nei documenti, per esempio nella delega e nella procura alle liti.</p>
+<p>Per una persona fisica, compila <strong>Nome e cognome</strong>, <strong>Genere</strong>, <strong>Data di nascita</strong> e <strong>Luogo di nascita</strong>. Per i nati in Italia usa il comune valido alla nascita, con la provincia tra parentesi in caso di omonimia. Per i nati all’estero inserisci lo Stato. Se il nominativo è composto, precisa il nome o il cognome nei campi per il calcolo.</p>
+<p>TIO calcola il codice fiscale ordinario sul computer usando le tabelle ANPR. Puoi sostituirlo con quello attribuito dall’Agenzia delle Entrate, anche in caso di omocodia. <strong>Usa calcolo automatico</strong> ripristina il calcolo dai dati della scheda.</p>
+<p>La colonna della rubrica mostra i nominativi senza titolo professionale o di cortesia. Scegli <strong>Ordine alfabetico per cognome</strong> per vedere le persone nella forma Cognome Nome. Le società mantengono la ragione sociale.</p>
 <ul>
   <li>Nella barra di ricerca puoi combinare più parole, per esempio cognome e città. Sono ricercabili anche indirizzi, CAP, provincia, PEC, email, telefoni, dati fiscali e note.</li>
   <li>Nei moduli per i contatti e le pratiche, usa <kbd>↑</kbd> e <kbd>↓</kbd> per passare al campo precedente o successivo. Negli elenchi, nelle date e nelle note usa <kbd>Alt</kbd> insieme alla freccia.</li>
   <li><strong>Ruolo:</strong> per lo studio legale Cliente, Controparte o Altro; per professionisti e ditte <strong>Cliente, Fornitore, Collaboratore o Altro</strong>. Cambiare ruolo o tipo non salva più il contatto: si salva solo con <strong>Salva</strong>.</li>
-  <li><strong>Titolo</strong> (facoltativo, solo persone fisiche): Avv., Ing., Dott.… o quello che vuoi; compare davanti al nome e nel campo <code>{{destinatario.nome_completo}}</code>.</li>
+  <li><strong>Titolo</strong> (facoltativo, solo persone fisiche): Avv., Ing., Dott.… o quello che vuoi; compare nella scheda del contatto e nel campo <code>{{destinatario.nome_completo}}</code>.</li>
   <li><strong>Più telefoni e più email</strong>, ognuno con la sua etichetta: Cellulare, Fisso, Ufficio… oppure <strong>Personalizzato</strong> con il nome che scegli. Il primo di ogni elenco è quello principale.</li>
   <li>Per la <a href="#fattura-elettronica">fattura elettronica</a> TIO propone il <strong>codice SDI</strong> dell’anagrafica e ricorda codice e PEC usati per ogni cliente.</li>
   <li><strong>Più indirizzi:</strong> oltre a quello principale, <strong>Aggiungi un indirizzo</strong> con la sua etichetta (Sede operativa, Domicilio, Cantiere… o quella che vuoi).</li>
@@ -462,6 +469,11 @@
 <figure><img src="img/funzione-fatture.webp" width="1600" height="1012" loading="lazy" alt="Pagamenti › Incassi: l’elenco di fatture e preventivi con emesso, incassato e da incassare"><figcaption>Pagamenti › Incassi: i documenti dell’anno con emesso, incassato e da incassare.</figcaption></figure>
 <p>La sezione (Parcelle, Fatture o Documenti e incassi secondo il profilo) raccoglie i documenti contabili dell’anno scelto, con i totali in alto: emesso, incassato netto, da incassare e preventivi. Le schede in alto portano a <strong>Documenti</strong>, <strong>Da incassare</strong>, <strong>Redditività</strong> e, secondo il profilo, a <strong>Preventivi e lavori</strong>, <strong>Pagamenti</strong>, <strong>Costi e fornitori</strong> e <strong>Attività ricorrenti</strong>.</p>
 
+<p>Nello studio legale apri <strong>Pagamenti › Parcelle › Nuovo documento</strong>. Nel menu <strong>Cliente</strong> scegli un contatto esistente oppure <strong>Inserisci solo nel documento…</strong>. Nel secondo caso inserisci i dati fiscali e l’indirizzo del destinatario. Restano nella parcella e sono disponibili quando la riapri, senza creare un contatto in rubrica.</p>
+<p>Per una nota pro forma puoi scegliere <strong>Salva PDF…</strong> o <strong>Salva Excel…</strong>. Il campo <strong>Nome del file</strong> propone tipo e numero del documento e puoi modificarlo prima di salvare. Il foglio Excel contiene voci e importi numerici. Dal riquadro <strong>Altre voci</strong>, <strong>Calcolatore online</strong> apre il calcolatore di Avvocato Andreani nel browser.</p>
+<p>Apri una nota pro forma salvata e seleziona il pulsante con i due fogli, <strong>Duplica come nuova bozza</strong>. La copia riprende destinatario, pratica, voci, aliquote e note. Parte con la data di oggi e senza incassi o scadenze di pagamento. Le ore e le spese già collegate restano sul documento di partenza. TIO assegna il nuovo numero quando salvi la copia.</p>
+<p>Vicino a <strong>Salva PDF…</strong> e <strong>Salva Excel…</strong>, il triangolo mostra quanti avvisi ci sono prima di esportare. Selezionalo per vedere se manca l’intestazione, il destinatario o una parte del suo indirizzo. <strong>Modifica indirizzo</strong> apre il campo da compilare o la scheda del destinatario in rubrica. <strong>Modifica intestazione</strong> apre il campo dell’intestazione o il modello PDF. Puoi procedere anche con gli avvisi presenti. Le verifiche obbligatorie dei documenti importati restano nella scheda della bozza.</p>
+<p>In <strong>Impostazioni › Modello PDF › Impaginazione</strong> scegli il documento da vedere in anteprima e regola margini e dimensione del testo. Le misure si applicano anche a preventivi e note di credito. Per leggere una nota pro forma in dettaglio, scegli <strong>Anteprima › Apri anteprima con zoom</strong>. I pulsanti − e + ingrandiscono dal 50% al 300%. <strong>Adatta</strong> torna al 100%, le frecce cambiano pagina.</p>
 <h3 id="tipi-documento">I tipi di documento</h3>
 <div class="tabella"><table>
   <thead><tr><th>Tipo</th><th>A cosa serve</th></tr></thead>
@@ -504,6 +516,8 @@
 
 <h3 id="calcolo-forense">Compensi forensi <small>(studi legali)</small></h3>
 <p>Nel documento, «Calcola il compenso con i parametri forensi» apre il calcolo con le tabelle del <strong>DM 55/2014</strong> aggiornate dal <strong>DM 147/2022</strong>: 48 competenze, scaglioni per valore (anche indeterminabile), fasi con minimo, medio e massimo, aumenti e riduzioni, compenso tabellare o in percentuale. Il risultato entra nel prospetto insieme alle altre voci (ore, spese, importi liberi). È un’ipotesi da verificare sul caso concreto.</p>
+<p>Nel menu <strong>Competenza</strong>, i gruppi «Procedimenti · …» elencano i procedimenti con il loro nome, per esempio <em>sequestro conservativo</em>, <em>provvedimento d’urgenza (art. 700 c.p.c.)</em>, <em>accertamento tecnico preventivo</em>, <em>decreto ingiuntivo</em>, <em>sfratto per morosità</em>, <em>separazione consensuale</em>, <em>pignoramento presso terzi</em>, <em>riesame</em>. Ognuno usa le fasi e gli importi della tabella con cui si liquida, e il procedimento compare nel documento.</p>
+<p>Nel <strong>preventivo</strong>, <strong>Dati del preventivo</strong> raccoglie controparte e ufficio giudiziario, presi dalla pratica, il <strong>grado di complessità</strong>, un eventuale acconto e la <strong>polizza RC professionale</strong>. La polizza resta poi in <span class="percorso">Impostazioni › Studio</span>. Il PDF riporta i dati dell’incarico, le fasi con i compensi e le informazioni al cliente previste dall’art. 13, comma 5, della legge 247/2012, con le firme e «Per accettazione». Con <strong>Procura alle liti…</strong> prepari la procura con gli stessi dati.</p>
 
 <p>Nello stesso menu <strong>Competenza</strong>, il gruppo <strong>Fatture avvocati e conti</strong> offre i calcoli della fattura: <em>Fattura avvocati e studi legali</em> (onorari, spese esenti e imponibili, spese generali, CPA, IVA, ritenuta), <em>Scorporo importi</em> (gli onorari a partire dal totale, dal netto a pagare o dall’imponibile), <em>Calcolo ritenuta d’acconto</em> e <em>Compenso a ore</em>, con regime ordinario o forfettario e bollo.</p>
 
@@ -626,6 +640,7 @@
 <!-- ================================================================ 12 -->
 <section class="capitolo" id="documenti">
 <h2><span class="num">12.</span>Documenti</h2>
+<p>Nei formati con metadati, TIO registra come autore il nome indicato nel campo <strong>Il tuo nome (per il saluto)</strong> in Impostazioni. Se il titolare manca usa il nome configurato dello studio o dell’attività.</p>
 <p>Lo strumento <strong>Documenti</strong> (<kbd>⌘</kbd><kbd>8</kbd>) prepara lettere, preventivi e qualsiasi altro documento con la tua intestazione, già compilati con i dati dell’archivio.</p>
 
 <h3 id="modelli-predefiniti">Modelli predefiniti</h3>
@@ -640,7 +655,7 @@
 <p>Il modello ha quattro schede:</p>
 <ul>
   <li><strong>Contenuto</strong>: il testo, con un editor quasi da programma di videoscrittura: stili di paragrafo (titolo, sottotitolo, titoletto, paragrafo, citazione), dimensione del testo (fino a 72 pt), grassetto, corsivo, sottolineato (anche <strong>doppio, punteggiato, tratteggiato od ondulato, del colore che vuoi</strong>, dalla freccia accanto alla U), barrato, <strong>colore del testo</strong> da una tavolozza, evidenziatore, <strong>interlinea</strong> (1,0 · 1,15 · 1,5 · 2,0 · 2,5 · 3,0) e <strong>spazio prima e dopo il paragrafo</strong> come in Word (dalla freccia su e giù), elenchi, <strong>tabelle</strong> (con riga d’intestazione che si ripete su ogni pagina), <strong>immagini</strong> (anche incollate o trascinate), <strong>interruzioni di pagina</strong>, annulla e ripeti;</li>
-  <li><strong>Intestazione</strong> e <strong>Piè di pagina</strong>: righe, logo, dimensione (anche <strong>Grandissima</strong>), grassetto, corsivo, <strong>sottolineato</strong> e allineamento; la <strong>linea tra intestazione e testo</strong> si può togliere. Con l’intestazione <strong>solo nella prima</strong> pagina, dalla seconda l’intestazione è quella vuota di un documento nuovo di Word, con il margine in alto di 2,5 cm;</li>
+  <li><strong>Intestazione</strong> e <strong>Piè di pagina</strong>: righe, logo, dimensione (anche <strong>Grandissima</strong>), grassetto, corsivo, <strong>sottolineato</strong> e allineamento; la <strong>linea tra intestazione e testo</strong> si può togliere. In <strong>Pagine</strong> scegli <strong>In ogni pagina</strong> oppure <strong>Solo nella prima pagina</strong>: dalla seconda l’intestazione è quella vuota di un documento nuovo di Word, con il margine in alto di 2,5 cm, e il piè di pagina resta in fondo a tutte le pagine. «Usa quella dei documenti di vendita» copia intestazione, piè di pagina, immagini e font delle parcelle;</li>
   <li><strong>Impaginazione</strong>: carattere e dimensione del testo (fino a 28 pt), margini della pagina, <strong>firma</strong>, <strong>luogo e data</strong> (città, forma della data, «27 novembre 2026», «27/11/2026» o «lì 27 novembre 2026», e posizione scelta su un foglio in miniatura: in alto o in basso, a destra o a sinistra), numeri di pagina.</li>
 </ul>
 <p><strong>Capitoli e titoli:</strong> incollando un testo da Word o da una pagina web TIO conserva titoli, elenchi e tabelle; incollando testo semplice (da un PDF o da un’email) riconosce da solo capitoli («CAPITOLO 1», «Art. 3», «1.2 Oggetto», righe in maiuscolo), elenchi e tabelle. Il pulsante con la bacchetta <strong>Riconosci titoli e capitoli</strong> lo fa sul testo già scritto e l’<strong>indice</strong> elenca i capitoli: un clic porta al punto giusto.</p>
@@ -656,13 +671,16 @@
   <thead><tr><th>Campo</th><th>Diventa</th></tr></thead>
   <tbody>
     <tr><td><code>{{destinatario.nome}}</code></td><td>il nome del destinatario (il cliente del lavoro, oppure chi scegli)</td></tr>
-    <tr><td><code>{{destinatario.indirizzo}}</code>, <code>{{destinatario.cap_citta}}</code></td><td>il suo indirizzo</td></tr>
+    <tr><td><code>{{destinatario.indirizzo}}</code>, <code>{{destinatario.cap_citta}}</code>, <code>{{destinatario.residenza}}</code></td><td>il suo indirizzo (la residenza è indirizzo, CAP e città insieme)</td></tr>
+    <tr><td><code>{{destinatario.nato_nata}}</code>, <code>{{destinatario.luogo_nascita}}</code>, <code>{{destinatario.data_nascita}}</code></td><td>«nato» o «nata» (dal codice fiscale), luogo e data di nascita dall’anagrafica</td></tr>
+    <tr><td><code>{{destinatario.cf}}</code>, <code>{{destinatario.rappresentante}}</code></td><td>codice fiscale; legale rappresentante della società</td></tr>
     <tr><td><code>{{pratica.titolo}}</code>, <code>{{pratica.numero}}</code>, <code>{{pratica.rg}}</code></td><td>i dati del lavoro</td></tr>
     <tr><td><code>{{studio.nome}}</code>, <code>{{studio.indirizzo}}</code>, <code>{{studio.piva}}</code>, <code>{{studio.email}}</code></td><td>i dati della tua attività</td></tr>
     <tr><td><code>{{oggi}}</code></td><td>la data di oggi</td></tr>
   </tbody>
 </table></div>
-<p>Puoi anche inventare i tuoi campi con <strong>Inserisci campo… › + Nuovo campo personalizzato…</strong>, per esempio «entro <code>{{n.giorni}}</code> giorni» o «compenso di € <code>{{compenso}}</code>»: restano nel menu del modello e quando crei il documento TIO te li chiede.</p>
+<p>Puoi anche inventare i tuoi campi con <strong>Inserisci campo… › + Nuovo campo personalizzato…</strong>, per esempio «entro <code>{{n.giorni}}</code> giorni» o «compenso di € <code>{{compenso}}</code>»: restano nel menu del modello e quando crei il documento TIO te li chiede. Il nome può contenere punteggiatura e simboli (<code>{{n° R.G. (anno)}}</code>, <code>{{importo €}}</code>), non le parentesi graffe. Se una parte del campo è in grassetto o in un altro colore, il campo resta riconosciuto.</p>
+<p>Nei modelli scritti a mano TIO riconosce anche i nomi più comuni: <code>{{luogo di nascita}}</code>, <code>{{data di nascita}}</code>, <code>{{C.F.}}</code>, <code>{{codice fiscale}}</code>, <code>{{residente in}}</code> si compilano dal destinatario; aggiungendo «del delegato» (per esempio <code>{{data di nascita del delegato}}</code>) dall’altra persona.</p>
 <p>Due campi speciali: <code>{{firma}}</code> (l’immagine della firma) e <code>{{corpo.documento}}</code>, il posto per un <strong>testo lungo</strong> da incollare quando crei il documento: atti, relazioni, contratti con titoli, capitoli, tabelle e immagini, dentro la tua carta intestata. Mettilo da solo su una riga del modello.</p>
 
 <h3 id="crea-documento">Creare un documento</h3>

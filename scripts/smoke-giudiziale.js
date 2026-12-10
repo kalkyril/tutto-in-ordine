@@ -48,7 +48,10 @@ function attach({ getWindow, db }) {
 
       // ---- elenco completo delle competenze del sito ----
       const gruppi = await js(`[...document.querySelectorAll('select[aria-label="Competenza"] optgroup')].map(g => [g.label, g.querySelectorAll('option').length])`)
-      check('competenze raggruppate come i calcolatori del sito: stragiudiziale 2, civile 29, penale 17, fatture avvocati e conti 4', JSON.stringify(gruppi) === JSON.stringify([['Stragiudiziale', 2], ['Giudiziale civile', 29], ['Giudiziale penale', 17], ['Fatture avvocati e conti', 4]]), JSON.stringify(gruppi))
+      // 1.0.7: tra le competenze del decreto e le fatture, i gruppi «Procedimenti · …» con le voci per nome
+      const tabellari = gruppi.filter(([g]) => !g.startsWith('Procedimenti · ')), perNome = gruppi.filter(([g]) => g.startsWith('Procedimenti · '))
+      check('competenze raggruppate come i calcolatori del sito: stragiudiziale 2, civile 29, penale 17, fatture avvocati e conti 4', JSON.stringify(tabellari) === JSON.stringify([['Stragiudiziale', 2], ['Giudiziale civile', 29], ['Giudiziale penale', 17], ['Fatture avvocati e conti', 4]]), JSON.stringify(gruppi))
+      check('procedimenti per nome tra le competenze (più di 80 voci)', perNome.length >= 10 && perNome.reduce((n, [, k]) => n + k, 0) >= 80, JSON.stringify(perNome))
       const nomi = await js(`[...document.querySelectorAll('select[aria-label="Competenza"] option')].map(o => o.textContent)`)
       check('ci sono tutte le competenze (Giudice di pace, Tribunale, T.A.R., Cassazione, Arbitrato, Tribunale monocratico, Corte d\'Assise…)', ['Giudice di pace', 'cognizione innanzi al tribunale', 'T.A.R.', 'Corte di Cassazione', 'Arbitrato', 'Tribunale monocratico', "Corte d'Assise", 'Atto di precetto', 'Esecuzioni immobiliari'].every((x) => nomi.some((n) => n.includes(x))))
 

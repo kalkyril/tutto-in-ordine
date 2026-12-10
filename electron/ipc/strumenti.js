@@ -391,7 +391,7 @@ module.exports = function registra({ handle, changed, getWindow, autorizza }) {
   // documento da un modello: tutti i formati tranne il PDF, che passa dalla stampa isolata (pdf:print)
   handle('modelli:esporta', async ({ nome, formato, documento: d, praticaId } = {}) => {
     if (!documento.FORMATI.includes(formato)) throw new Error('Formato non supportato')
-    const dati = documento.genera(formato, d)
+    const dati = documento.genera(formato, { ...d, autore: require('../autore').autoreDocumento(db.getSettings().studio) })
     const pratica = praticaId ? db.get('pratiche', Number(praticaId)) : null
     let dest
     if (process.env.MNGMNT_TEST_PDF_DIR) dest = path.join(process.env.MNGMNT_TEST_PDF_DIR, safeName(nome || 'documento') + '.' + formato)

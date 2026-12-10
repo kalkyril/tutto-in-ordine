@@ -6,7 +6,7 @@ function read(value) {
   if (data.version !== 1 || (data.nettoOriginale !== null && (!Number.isFinite(data.nettoOriginale) || data.nettoOriginale < 0))) throw new Error('Dati di verifica dell’importazione non validi')
   return { version: 1, nettoOriginale: data.nettoOriginale, verificato: data.verificato === true, verificatoIl: data.verificatoIl || null }
 }
-const keys = ['tipo', 'data', 'cliente_id', 'pratica_id', 'oggetto', 'sg_perc', 'cpa_perc', 'iva_perc', 'rit_perc', 'bollo', 'compensi', 'spese_generali', 'cpa', 'imponibile', 'iva', 'spese_esenti', 'ritenuta', 'totale', 'netto', 'calcolo']
+const keys = ['tipo', 'data', 'cliente_id', 'destinatario_locale', 'pratica_id', 'oggetto', 'sg_perc', 'cpa_perc', 'iva_perc', 'rit_perc', 'bollo', 'compensi', 'spese_generali', 'cpa', 'imponibile', 'iva', 'spese_esenti', 'ritenuta', 'totale', 'netto', 'calcolo']
 function signature(p) {
   return JSON.stringify([keys.map(k => p[k] ?? null), (p.voci || []).map(v => [v.tipo, v.descrizione, Number(v.quantita), Number(v.importo)])])
 }

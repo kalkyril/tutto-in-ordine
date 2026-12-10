@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, ChevronLeft, ChevronRight, ImagePlus, Italic, Plus, RotateCcw, Trash2, Underline } from 'lucide-react'
-import { Btn, Field, useFeedback } from './ui'
+import { Btn, Field, Select, useFeedback } from './ui'
+import { AnteprimaGrande } from './AnteprimaGrande'
 import { esempioNotaHtml, titoloPredefinito } from '../lib/print'
 import { modelloEffettivo, modelloPredefinito, riga } from '../lib/modello'
 import { leggiImmagine } from '../lib/immagine'
@@ -47,7 +48,8 @@ export function ImmagineBlocco({ titolo, src, altezza, allineamento, max, onChan
 }
 
 /** Fit the complete A4 sheet within the visible area, including in the document modal. */
-export function AnteprimaNota({ html, etichetta = 'nota pro forma' }: { html: string; etichetta?: string }) {
+export function AnteprimaNota({ html, etichetta = 'nota pro forma', conZoom = false }: { html: string; etichetta?: string; conZoom?: boolean }) {
+  const [zoomAperto, setZoomAperto] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const [scala, setScala] = useState(.4)
   const [pagina, setPagina] = useState(1)
@@ -94,6 +96,8 @@ export function AnteprimaNota({ html, etichetta = 'nota pro forma' }: { html: st
   }, [preview?.pagine])
   return <aside className="modello-preview" aria-label="Anteprima del modello">
     <div className="preview-label muted small" role="status">{busy ? 'Aggiornamento anteprima…' : 'Anteprima PDF · foglio A4 intero'}</div>
+    {conZoom && <Btn size="sm" onClick={() => setZoomAperto(true)}>Apri anteprima con zoom</Btn>}
+    {zoomAperto && <AnteprimaGrande html={html} titolo={etichetta} onClose={() => setZoomAperto(false)} />}
     <div ref={container} className="a4-fit" aria-busy={busy}>
       <div className="a4-frame" style={{ width: 794 * scala, height: 1123 * scala }}>
         {preview && !errore && <img src={preview.immagine} alt={`Anteprima ${etichetta}, pagina ${preview.pagina} di ${preview.pagine}`} />}
@@ -162,7 +166,8 @@ export function ModelloPdfEditor({ settings, value, onChange }: { settings: Sett
   const setRighe = (b: Blocco, righe: RigaModello[]) => set({ [b]: righe } as Partial<ModelloPdf>)
   const nuovaRiga = (b: Blocco) => riga('', b === 'pagamento' ? { allineamento: 'sinistra' } : b === 'footer' ? { dimensione: 'piccola' } : {})
 
-  const html = useMemo(() => esempioNotaHtml({ ...settings, modello_pdf: value }, false), [settings, value])
+  const [tipoAnteprima, setTipoAnteprima] = useState<TipoTitolo>('proforma')
+  const html = useMemo(() => esempioNotaHtml({ ...settings, modello_pdf: value }, false, tipoAnteprima), [settings, value, tipoAnteprima])
 
   const ripristina = async () => {
     if (await confirm({ title: 'Ripristinare il modello?', text: `Il modello viene ricostruito dai dati ${settings.profilo === 'ditta' ? 'della tua attività (Impostazioni → La tua attività)' : 'dello studio (Impostazioni → Studio)'}. Testi, immagini e font personalizzati verranno rimossi dal modello.`, ok: 'Ripristina' })) onChange(modelloPredefinito(settings))
@@ -172,6 +177,16 @@ export function ModelloPdfEditor({ settings, value, onChange }: { settings: Sett
   return (
     <div className="modello">
       <div className="modello-form">
+        {settings.profilo === 'avvocato' && <section className="modello-blocco">
+          <header><h3>Impaginazione</h3><p className="muted small">Le misure personalizzate valgono per note, parcelle e preventivi.</p></header>
+          <Field label="Documento in anteprima"><Select value={tipoAnteprima} onChange={e => setTipoAnteprima(e.target.value as TipoTitolo)}>
+            {TIPI_TITOLO.map(t => <option key={t.tipo} value={t.tipo}>{t.nome(settings.etichette.parcella)}</option>)}
+          </Select></Field>
+          <div className="row wrap">{([['sopra', 'Margine superiore (mm)'], ['sotto', 'Margine inferiore (mm)'], ['lati', 'Margini laterali (mm)'], ['corpoPt', 'Testo (pt)']] as const).map(([k, label]) =>
+            <Field key={k} label={label}><Select value={value.impaginazione?.[k] ?? ''} onChange={e => set({ impaginazione: { ...value.impaginazione, [k]: e.target.value ? Number(e.target.value) : undefined } })}>
+              <option value="">Predefinito</option>{Array.from({ length: k === 'corpoPt' ? 9 : 36 }, (_, i) => i + (k === 'corpoPt' ? 8 : 5)).map(n => <option key={n}>{n}</option>)}
+            </Select></Field>)}</div>
+        </section>}
         <section className="modello-blocco">
           <header><h3>Carattere del documento</h3><p className="muted small">Scegli il font della nota. Puoi cambiarlo anche sulle singole righe di testo.</p></header>
           <div className="row wrap modello-font-controlli">
@@ -199,7 +214,7 @@ export function ModelloPdfEditor({ settings, value, onChange }: { settings: Sett
         <Btn variant="ghost" size="sm" onClick={ripristina}><RotateCcw size={14} /> Ripristina dai dati dello studio</Btn>
       </div>
 
-      <AnteprimaNota html={html} />
+      <AnteprimaNota html={html} conZoom={settings.profilo === 'avvocato' && tipoAnteprima === 'proforma'} etichetta={TIPI_TITOLO.find(t => t.tipo === tipoAnteprima)?.nome(settings.etichette.parcella)} />
     </div>
   )
 }

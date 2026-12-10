@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowUpDown, Baseline, Bold, Braces, Check, ChevronDown, Columns2, Eraser, Highlighter, ImagePlus, Italic, List, ListOrdered, ListTree, Redo2, Scissors, Strikethrough, Table, Trash2, Underline, Undo2, Wand2 } from 'lucide-react'
 import { Btn, Field, Input, Modal, useFeedback } from './ui'
-import { blocchiDaHtml, blocchiDaTestoStrutturato, capitoli, CSS_ALLINEA, htmlDaBlocchi, INTERLINEE, interlineaDa, nomeCampoValido, pulisciHtml, RIGA_SINGOLA, riconosciTitoli, SPAZI_PARAGRAFO, spazioDa, type Campo, type StileSottolineatura } from '../lib/documento'
+import { blocchiDaHtml, blocchiDaTestoStrutturato, capitoli, CSS_ALLINEA, htmlDaBlocchi, INTERLINEE, idCampo, RE_CAMPO, interlineaDa, nomeCampoValido, pulisciHtml, RIGA_SINGOLA, riconosciTitoli, SPAZI_PARAGRAFO, spazioDa, type Campo, type StileSottolineatura } from '../lib/documento'
 import type { Allineamento } from '../types'
 
 const DIMENSIONI = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 60, 72]
@@ -72,11 +72,33 @@ export function EditorTesto({ valore, campi, allineamento, colonne, onChange, op
   const salvata = useRef<Range | null>(null)
   const fileImg = useRef<HTMLInputElement>(null)
   // il contenuto si imposta una sola volta: rimpiazzarlo a ogni battuta sposterebbe il cursore
-  useEffect(() => { if (ref.current) { ref.current.innerHTML = valore; aggiornaIndice() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ref.current) { ref.current.innerHTML = valore; aggiornaIndice(); evidenziaCampi() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const timer = useRef<number | undefined>(undefined)
   const aggiornaIndice = () => { if (ref.current) setIndice(capitoli(blocchiDaHtml(ref.current.innerHTML))) }
-  const cambia = () => { window.clearTimeout(timer.current); timer.current = window.setTimeout(() => { if (ref.current) { onChange(pulisciHtml(ref.current.innerHTML)); aggiornaIndice() } }, 300); aggiornaStato((n) => n + 1) }
-  useEffect(() => () => { window.clearTimeout(timer.current); if (ref.current) onChange(pulisciHtml(ref.current.innerHTML)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // 1.0.7: si salva sempre con l'ultima funzione ricevuta e solo se il testo è cambiato. Prima, chiudendo l'editor
+  // (cambio di scheda o di modello) partiva la funzione dell'apertura, con i dati di allora: poteva annullare modifiche
+  // fatte nel frattempo, per esempio un campo personalizzato appena creato.
+  const onChangeAttuale = useRef(onChange); onChangeAttuale.current = onChange
+  const ultimoInviato = useRef(valore)
+  const invia = () => { if (!ref.current) return; const h = pulisciHtml(ref.current.innerHTML); if (h !== ultimoInviato.current) { ultimoInviato.current = h; onChangeAttuale.current(h) } }
+  const cambia = () => { window.clearTimeout(timer.current); timer.current = window.setTimeout(() => { invia(); aggiornaIndice(); evidenziaCampi() }, 300); aggiornaStato((n) => n + 1) }
+  useEffect(() => () => { window.clearTimeout(timer.current); invia() }, []) // eslint-disable-line react-hooks/exhaustive-deps -- solo alla chiusura, con i ref aggiornati
+  // 1.0.7: i campi {{…}} riconosciuti si evidenziano nel foglio (Highlight API: il testo e il cursore non si toccano)
+  const evidenziaCampi = () => {
+    const f = ref.current, registro = (globalThis as { CSS?: { highlights?: Map<string, unknown> } }).CSS?.highlights, H = (globalThis as { Highlight?: new (...r: Range[]) => unknown }).Highlight
+    if (!f || !registro || !H) return
+    const nodi: { n: Text; da: number }[] = []; let testo = ''
+    const w = document.createTreeWalker(f, NodeFilter.SHOW_TEXT)
+    for (let n = w.nextNode() as Text | null; n; n = w.nextNode() as Text | null) { nodi.push({ n, da: testo.length }); testo += n.data }
+    const punto = (i: number): [Text, number] | null => { for (let k = nodi.length - 1; k >= 0; k--) if (nodi[k].da <= i) return [nodi[k].n, i - nodi[k].da]; return null }
+    const intervalli: Range[] = []
+    for (const x of testo.matchAll(RE_CAMPO)) {
+      const a = punto(x.index!), b = punto(x.index! + x[0].length)
+      if (!a || !b) continue
+      try { const r = document.createRange(); r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]); intervalli.push(r) } catch { /* nodo cambiato nel frattempo */ }
+    }
+    registro.set('tio-campi', new H(...intervalli))
+  }
   const ricorda = () => { const s = window.getSelection(); if (s?.rangeCount && ref.current?.contains(s.anchorNode)) salvata.current = s.getRangeAt(0).cloneRange() }
   const ripristina = () => { const s = window.getSelection(); ref.current?.focus(); if (salvata.current && s) { s.removeAllRanges(); s.addRange(salvata.current) } }
   const cmd = (c: string, v?: string) => { ref.current?.focus(); document.execCommand(c, false, v); cambia() }
@@ -353,9 +375,9 @@ export function EditorTesto({ valore, campi, allineamento, colonne, onChange, op
       <label className="check"><input type="checkbox" checked={nuovaTabella.intestazione} onChange={(e) => setNuovaTabella({ ...nuovaTabella, intestazione: e.target.checked })} /> Prima riga d’intestazione (si ripete su ogni pagina)</label>
     </Modal>}
     {nuovoCampo !== null && <Modal title="Nuovo campo personalizzato" subtitle="Un’etichetta da compilare quando crei il documento, per esempio «n.giorni» o «compenso»" width={460} onClose={() => setNuovoCampo(null)} protectChanges={false}
-      footer={<><Btn variant="ghost" onClick={() => setNuovoCampo(null)}>Annulla</Btn><Btn variant="primary" disabled={!nomeCampoValido(nuovoCampo)} onClick={() => { const n = nuovoCampo.trim(); setNuovoCampo(null); opzioni.onNuovoCampo?.(n); ripristina(); document.execCommand('insertText', false, `{{${n}}}`); cambia() }}>Inserisci {nuovoCampo.trim() ? `{{${nuovoCampo.trim()}}}` : 'il campo'}</Btn></>}>
-      <Field label="Nome del campo" hint="Lettere, numeri, spazi, punti e trattini (massimo 60 caratteri)"><Input autoFocus value={nuovoCampo} onChange={(e) => setNuovoCampo(e.target.value)} placeholder="Es. n.giorni" maxLength={60} /></Field>
-      <p className="muted small">Nel testo comparirà come {`{{${nuovoCampo.trim() || 'nome'}}}`}, per esempio «entro {'{{n.giorni}}'} giorni» oppure «compenso di € {'{{compenso}}'}».</p>
+      footer={<><Btn variant="ghost" onClick={() => setNuovoCampo(null)}>Annulla</Btn><Btn variant="primary" disabled={!nomeCampoValido(nuovoCampo)} onClick={() => { const n = idCampo(nuovoCampo); setNuovoCampo(null); opzioni.onNuovoCampo?.(n); ripristina(); document.execCommand('insertText', false, `{{${n}}}`); cambia() }}>Inserisci {idCampo(nuovoCampo) ? `{{${idCampo(nuovoCampo)}}}` : 'il campo'}</Btn></>}>
+      <Field label="Nome del campo" hint="Puoi usare punteggiatura e simboli, per esempio «n° R.G.», «importo (€)», «data: inizio»; non le parentesi graffe (massimo 80 caratteri)"><Input autoFocus value={nuovoCampo} onChange={(e) => setNuovoCampo(e.target.value.replace(/[{}]/g, ''))} placeholder="Es. n.giorni" maxLength={80} /></Field>
+      <p className="muted small">Nel testo comparirà come {`{{${idCampo(nuovoCampo) || 'nome'}}}`}, per esempio «entro {'{{n.giorni}}'} giorni» oppure «compenso di € {'{{compenso}}'}».</p>
     </Modal>}
   </div>
 }

@@ -17,6 +17,9 @@ const CAMPI = {
     { k: 'denominazione', et: 'Nome / Ragione sociale', sin: ['denominazione', 'ragione sociale', 'nominativo', 'nome e cognome', 'cognome e nome', 'cognome nome', 'anagrafica', 'soggetto', 'nome completo', 'cliente', 'intestatario'] },
     { k: 'cognome', et: 'Cognome', sin: ['cognome'] }, { k: 'nome', et: 'Nome', sin: ['nome'] },
     { k: 'codice_fiscale', et: 'Codice fiscale', sin: ['codice fiscale', 'c f', 'cf', 'cod fiscale', 'cod fisc', 'codice fisc'] },
+    { k: 'luogo_nascita', et: 'Luogo di nascita', sin: ['luogo di nascita', 'luogo nascita', 'nato a', 'nata a', 'nato a nata a', 'comune di nascita', 'citta di nascita'] },
+    { k: 'data_nascita', et: 'Data di nascita', sin: ['data di nascita', 'data nascita', 'nato il', 'nata il', 'nato il nata il', 'nascita'] },
+    { k: 'sesso', et: 'Genere (M/F)', sin: ['sesso', 'genere', 'm f'] },
     { k: 'partita_iva', et: 'Partita IVA', sin: ['partita iva', 'p iva', 'piva', 'part iva', 'partita i v a'] },
     { k: 'email', et: 'Email', sin: ['email', 'e mail', 'mail', 'posta elettronica', 'indirizzo email'] },
     { k: 'pec', et: 'PEC', sin: ['pec', 'posta elettronica certificata', 'email pec', 'indirizzo pec'] },
@@ -254,8 +257,12 @@ function elabora(tipo, tabella, mappatura, opzioni = {}, scrivi = false) {
           let den = nomeProprio(get(riga, 'denominazione'))
           if (!den && (get(riga, 'cognome') || get(riga, 'nome'))) den = nomeProprio(`${get(riga, 'cognome')} ${get(riga, 'nome')}`)
           if (!den) return err(n, 'Nome o ragione sociale mancante')
-          const dati = { denominazione: den, codice_fiscale: normCF(get(riga, 'codice_fiscale')) || null, partita_iva: normCF(get(riga, 'partita_iva')) || null, email: get(riga, 'email') || null, pec: get(riga, 'pec') || null, telefono: get(riga, 'telefono') || null, indirizzo: get(riga, 'indirizzo') || null, cap: get(riga, 'cap') || null, citta: get(riga, 'citta') || null, provincia: get(riga, 'provincia').toUpperCase().slice(0, 2) || null, note: get(riga, 'note') || null, ruolo: ruolo(get(riga, 'ruolo'), opzioni.ruoloPredefinito) }
+          const dati = { denominazione: den, codice_fiscale: normCF(get(riga, 'codice_fiscale')) || null, partita_iva: normCF(get(riga, 'partita_iva')) || null, email: get(riga, 'email') || null, pec: get(riga, 'pec') || null, telefono: get(riga, 'telefono') || null, indirizzo: get(riga, 'indirizzo') || null, cap: get(riga, 'cap') || null, citta: get(riga, 'citta') || null, provincia: get(riga, 'provincia').toUpperCase().slice(0, 2) || null, note: get(riga, 'note') || null, luogo_nascita: get(riga, 'luogo_nascita') || null, sesso: /^(m|maschio|maschile|uomo)$/i.test(get(riga, 'sesso')) ? 'M' : /^(f|femmina|femminile|donna)$/i.test(get(riga, 'sesso')) ? 'F' : null, data_nascita: parseData(get(riga, 'data_nascita'))?.data || null, ruolo: ruolo(get(riga, 'ruolo'), opzioni.ruoloPredefinito) }
           dati.tipo = (dati.partita_iva && !dati.codice_fiscale) || /^\d{11}$/.test(dati.codice_fiscale || '') || SOCIETA.test(norm(den)) ? 'azienda' : 'persona'
+          if (dati.tipo === 'persona') {
+            dati.nome = nomeProprio(get(riga, 'nome')) || null
+            dati.cognome = nomeProprio(get(riga, 'cognome')) || null
+          }
           if (dati.email && !/^\S+@\S+\.\S+$/.test(dati.email)) { avviso(n, `Email non valida ignorata: ${dati.email}`); dati.email = null }
           const e = trovaAnag(dati)
           if (e) {

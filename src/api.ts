@@ -105,7 +105,8 @@ export const api = {
   testNotification: () => inv('alerts:test'),
   esportaArchivio: (righe: RigaArchivio[], anno: string): Promise<string | null> => inv('pratica:esportaArchivio', righe, anno),
   exportIcs: (praticaId?: number) => inv('ics:export', praticaId),
-  printPdf: (html: string, nome: string, allegaAPratica?: number | null, categoria?: 'Documenti') => inv('pdf:print', html, nome, allegaAPratica || undefined, categoria),
+  excelProforma: (id: number, nome: string) => inv('parcella:excel', id, nome),
+  printPdf: (html: string, nome: string, allegaAPratica?: number | null, categoria?: 'Documenti', anonimo = false) => inv('pdf:print', html, nome, allegaAPratica || undefined, categoria, anonimo),
   // Anonimizza: anonimizzazione dei documenti (i file restano dove sono; si scrive solo dove sceglie l'utente)
   anonApri: (ocr = false): Promise<DocumentoAperto | null> => inv('anonimizza:apri', ocr),
   anonApriPercorso: (percorso: string, ocr = false): Promise<DocumentoAperto> => inv('anonimizza:apriPercorso', percorso, ocr),

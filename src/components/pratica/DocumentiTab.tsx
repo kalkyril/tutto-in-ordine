@@ -11,6 +11,11 @@ import { fmtDate } from '../../lib/dates'
 import type { Documento } from '../../types'
 import { contenutoCartella, fileSulDisco, posizioneNelleRadici, sottocartella } from '../../lib/cartelle'
 
+/** Formati con l'anteprima: visore di Chromium per PDF e immagini, anteprima del contenuto per gli altri. */
+const ANTEPRIMA = /\.(pdf|png|jpe?g|webp|bmp|gif|docx|docm|xlsx|xlsm|pptx|odt|ods|odp|txt|log|md|markdown|csv|tsv|json|xml|html?|rtf|eml)$/i
+/** In più sul Mac, con Quick Look: Office meno recente, Pages, Numbers, Keynote, altre immagini, audio e video. */
+const ANTEPRIMA_MAC = /\.(doc|xls|ppt|pages|numbers|key|heic|tiff?|svg|mp3|m4a|mp4|mov)$/i
+
 type Stato = 'ok' | 'mancante' | 'copia'
 const cartellaDi = (p?: string | null) => (p ? p.replace(/[\\/][^\\/]*$/, '') : '')
 const breve = (p: string) => { const x = p.split(/[\\/]/); return x.length > 4 ? `…/${x.slice(-3).join('/')}` : p }
@@ -90,6 +95,9 @@ export function DocumentiTab({ praticaId, docs }: { praticaId: number; docs: Doc
   }
   const conCliens = !!pratica?.cartella_cliens || Object.values(sezioni).some((x) => x !== 'locale')
   const cartella = async () => { const r = await run(() => api.cartellaPratica(praticaId)); if (r) { aggiorna(); if (r.aggiornati) return } }
+  // 1.0.7: anteprima di PDF, immagini, Word, Excel, PowerPoint, OpenDocument, testo, Markdown, CSV…; sul Mac con
+  // Quick Look anche i formati di Office meno recenti e quelli di Apple
+  const conAnteprima = (f: string) => ANTEPRIMA.test(f) || (navigator.platform.startsWith('Mac') && ANTEPRIMA_MAC.test(f))
   const riga = (d: Documento) => {
     const st = stato[d.id]
     const formato = d.percorso || d.file || d.nome
@@ -97,7 +105,7 @@ export function DocumentiTab({ praticaId, docs }: { praticaId: number; docs: Doc
     return (
       <div key={d.id} className={`plain-row static ${st === 'mancante' ? 'doc-mancante' : ''}`}>
         <FileIcon size={18} />
-        {/\.(pdf|png|jpe?g|webp|bmp)$/i.test(d.percorso || d.file || d.nome) && <Btn size="sm" disabled={st === 'mancante'} onClick={() => run(() => api.anteprimaDocumento(d.id))} aria-label={`Anteprima di ${d.nome}`}>Anteprima</Btn>}
+        {conAnteprima(formato) && <Btn size="sm" disabled={st === 'mancante'} onClick={() => run(() => api.anteprimaDocumento(d.id))} aria-label={`Anteprima di ${d.nome}`}>Anteprima</Btn>}
         <span className="grow doc-nome"><button className="link-btn left" onClick={() => run(() => api.openDocumento(d.id))}>{d.nome}</button>
           {d.percorso && (() => {
             // dentro la cartella della pratica il percorso è già quello aperto: si scrive solo con «Tutti i file insieme» (la sottocartella)

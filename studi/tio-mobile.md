@@ -1,6 +1,49 @@
 # TIO Mobile — studio di fattibilità
 
-Novembre 2026, sulla base di TIO 1.0.4. Obiettivo: vedere e, in parte, modificare dal telefono i dati di TIO che stanno sul computer, senza cambiare il principio di TIO: **i dati restano sul tuo computer, nessun server, nessun account**.
+Novembre 2026, sulla base di TIO 1.0.4; aggiornato a dicembre 2026 con la 1.0.7 (sezione qui sotto). Obiettivo: vedere e, in parte, modificare dal telefono i dati di TIO che stanno sul computer, senza cambiare il principio di TIO: **i dati restano sul tuo computer, nessun server, nessun account**.
+
+## Aggiornamento di dicembre 2026: da dove si comincia
+
+Studio rivisto sulla base di TIO 1.0.7, guardando il codice che c'è già. La conclusione non cambia (fattibile, con il computer acceso e raggiungibile), ma ora c'è un primo passo preciso, piccolo e senza costi, e sono emersi tre ostacoli che lo studio di novembre non diceva.
+
+### Cosa c'è già nel codice
+
+- `electron/ics.js` crea già il calendario completo (scadenze, udienze, appuntamenti e compiti con scadenza, con i promemoria come `VALARM`): oggi serve per «Esporta calendario». È la base della fase 0, senza riscriverla.
+- `electron/validation.js`, `electron/ipc/index.js` (controllo dell'origine, blocco con password) e `electron/web-policy.js` sono le regole da riusare quando il telefono potrà chiedere dati o mandare piccole modifiche.
+- L'impostazione «Nascondi i dettagli nelle notifiche» (`notifiche_riservate`) esiste già: la stessa scelta vale per il calendario sul telefono (solo «Udienza», «Scadenza», senza nomi dei clienti).
+- Manca un server in ascolto sulla rete: oggi TIO non apre nessuna porta. È la novità vera, e va trattata come tale (sicurezza e firewall).
+
+### Tre ostacoli nuovi da sapere prima di iniziare
+
+1. **Google Calendar non legge un indirizzo della rete di casa.** Quando su Android ci si abbona a un calendario «da URL» con Google Calendar, a scaricarlo sono i server di Google, che il computer dello studio non lo vedono. Su Android serve quindi un'app che scarichi il calendario dal telefono stesso: **ICSx⁵** (libera, gratuita, su F-Droid e Google Play) lo passa al calendario di sistema, con gli avvisi. Su iPhone il Calendario si abbona direttamente (`webcal://`).
+2. **Sulla rete locale il collegamento è in chiaro (HTTP).** Un certificato fatto da sé non viene accettato dal Calendario dell'iPhone senza installare un profilo a mano. Quindi nella fase 0: link con un codice lungo e revocabile, dettagli riservati attivi di predefinito, e avviso chiaro di usarlo solo su reti fidate (casa, studio), non sul Wi-Fi di un albergo o di un tribunale. La cifratura vera arriva con l'app (fase 1–2, certificato «fissato» dal QR).
+3. **Il firewall chiede il permesso.** La prima volta che TIO apre una porta, macOS e Windows chiedono se consentire le connessioni in entrata. Su Mac, con la firma *ad-hoc* di oggi, la domanda può ripresentarsi a ogni aggiornamento di TIO. Va spiegato nella guida e nella finestra che attiva la funzione.
+
+### Fase 0, in pratica (proposta per la 1.0.8, circa 1 settimana)
+
+| Parte | Dove | Cosa fa |
+| --- | --- | --- |
+| Server del calendario | nuovo `electron/telefono.js` | `node:http` in ascolto solo quando la funzione è attiva; risponde a un solo indirizzo, `/agenda/<codice>.ics`, con `ics.build()`; tutto il resto 404. Limite di richieste al minuto, nessun elenco di file, nessun altro dato. |
+| Codice segreto | impostazioni (`telefono_codice`) | 32 byte casuali (`crypto.randomBytes`), in esadecimale; «Cambia codice» lo rigenera e i telefoni già abbonati smettono di ricevere. |
+| Dettagli riservati | `ics.js` | parametro `riservato`: titolo generico («Udienza», «Scadenza», «Compito»), senza note, pratica e luogo. Attivo di predefinito. |
+| Blocco con password | `blocco.js` | con TIO bloccato il calendario risponde «non disponibile» (503): il telefono tiene l'ultima copia. |
+| Impostazioni › Telefono | `src/pages/Impostazioni.tsx` | interruttore, indirizzo `webcal://…` con il **codice QR** da inquadrare, istruzioni per iPhone e per Android (ICSx⁵), «Cambia codice», porta (predefinita 47 123). Il QR si genera in locale: una piccola libreria con licenza MIT da aggiungere all'inventario delle licenze, oppure un generatore scritto in TIO. |
+| Indirizzo del computer | `os.networkInterfaces()` | proposto quello della rete locale (192.168…, 10…); con più schede si sceglie. Se l'indirizzo cambia (DHCP), il QR va inquadrato di nuovo: lo si dice nella guida, e si consiglia di fissare l'indirizzo nel router. |
+| Prove | `test-telefono.js`, scenario `smoke-telefono` | codice sbagliato → 404; codice cambiato → vecchio link 404; TIO bloccato → 503; calendario riservato senza nomi; nessuna risposta su altri percorsi. |
+
+Costo: zero. Rischio: basso, perché il telefono **legge soltanto** l'agenda e la funzione è spenta finché non la si accende.
+
+### Dopo la fase 0: cosa decidere
+
+- **Prima di iniziare la fase 1 (server con API e QR di collegamento):** scegliere se l'app su iPhone si installa da Xcode con l'Apple ID gratuito (rinnovo ogni 7 giorni) o con l'Apple Developer Program (99 $ l'anno). Il resto del piano non cambia.
+- **Collegamento cifrato:** nella fase 1 il computer crea un proprio certificato e mette la sua impronta nel QR; l'app accetta solo quello. Su iPhone si fa nel codice nativo (verifica del certificato in `URLSession`), su Android con la configurazione di sicurezza di rete o nel codice nativo: va provato su un telefono vero per ciascuno, è la parte tecnicamente più delicata.
+- **Da fuori studio:** resta la rete privata dell'utente (Tailscale, WireGuard), documentata e non gestita da TIO.
+
+### Ordine consigliato
+
+1. Fase 0 nella 1.0.8: agenda e avvisi sul telefono, sola lettura.
+2. Qualche settimana d'uso vero: capire se basta, o se serve davvero la ricerca di clienti e pratiche dal telefono.
+3. Solo allora la decisione su Apple e la fase 1–2 (app Capacitor in sola lettura), poi le azioni rapide.
 
 ## In breve
 

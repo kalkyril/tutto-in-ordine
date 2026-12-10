@@ -1,7 +1,7 @@
 import { usePagination } from '../components/Pagination'
 import { Fragment, useMemo, useState } from 'react'
 import { Building2, Mail, Pencil, Phone, Plus, Search, Trash2, User, Users } from 'lucide-react'
-import { ordineContatti } from '../lib/ordinamenti'
+import { nomeInColonna, ordineContatti } from '../lib/ordinamenti'
 import { loadPref, savePref } from '../lib/stats'
 import { api } from '../api'
 import { useRicercaContatti } from '../lib/useRicercaContatti'
@@ -12,6 +12,7 @@ import { indiceConflitti } from '../lib/conflitti'
 import { Btn, ColorDot, Empty, PageHeader, Pill, Segmented, useAction, useFeedback } from '../components/ui'
 import { indirizzoInRiga, leggiIndirizzi, leggiRecapiti, nomeConTitolo, nomeRuolo, ruoliAnagrafica } from '../lib/recapiti'
 import { ruoliIn } from '../lib/persone'
+import { fmtDate } from '../lib/dates'
 
 type R = 'tutti' | 'cliente' | 'controparte' | 'fornitore' | 'collaboratore' | 'altro'
 
@@ -66,7 +67,7 @@ export default function AnagraficaPage({ id }: { id?: number }) {
             {visible.map((a) => (
               <button key={a.id} className={`contact ${cur?.id === a.id ? 'on' : ''}`} onClick={() => setSel(a.id)}>
                 <span className="avatar">{a.tipo === 'azienda' ? <Building2 size={16} /> : <User size={16} />}</span>
-                <span className="grow"><b>{nomeConTitolo(a)}</b><small className="muted">{nomeR(a.ruolo)}{a.citta ? ' · ' + a.citta : ''}</small></span>
+                <span className="grow"><b>{nomeInColonna(a, ordine)}</b><small className="muted">{nomeR(a.ruolo)}{a.citta ? ' · ' + a.citta : ''}</small></span>
               </button>
             ))}
             {!rows.length && <p className="muted pad">Nessun risultato.</p>}
@@ -84,6 +85,10 @@ export default function AnagraficaPage({ id }: { id?: number }) {
               {conflitto && <div className="conflitto" role="alert"><b>Possibile conflitto di interessi:</b>&nbsp;compare sia come {L.cliente.toLowerCase()} ({comeCliente.map((p) => p.numero || p.titolo).slice(0, 3).join(', ')}) sia come {L.controparte.toLowerCase()} ({comeControparte.map((p) => p.numero || p.titolo).slice(0, 3).join(', ')}).</div>}
               <dl className="defs">
                 {cur.codice_fiscale && <><dt>Codice fiscale</dt><dd>{cur.codice_fiscale}</dd></>}
+                {cur.tipo !== 'azienda' && cur.sesso && <><dt>Genere</dt><dd>{cur.sesso === 'F' ? 'Donna' : 'Uomo'}</dd></>}
+                {cur.tipo !== 'azienda' && cur.data_nascita && <><dt>Data di nascita</dt><dd>{fmtDate(cur.data_nascita)}</dd></>}
+                {cur.tipo !== 'azienda' && cur.luogo_nascita && <><dt>Luogo di nascita</dt><dd>{cur.luogo_nascita}</dd></>}
+                {cur.rappresentante && cur.tipo === 'azienda' && <><dt>Legale rappresentante</dt><dd>{cur.rappresentante}</dd></>}
                 {cur.partita_iva && <><dt>Partita IVA</dt><dd>{cur.partita_iva}</dd></>}
                 {cur.sdi && <><dt>Codice SDI</dt><dd>{cur.sdi}</dd></>}
                 {recapiti.email.map((e, i) => <Fragment key={'e' + i}><dt>{recapiti.email.length > 1 || e.etichetta !== 'Personale' ? `Email · ${e.etichetta || 'altra'}` : 'Email'}</dt><dd><button className="link-btn" onClick={() => run(() => api.openExternal('mailto:' + e.valore))}><Mail size={13} /> {e.valore}</button></dd></Fragment>)}

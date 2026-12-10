@@ -13,6 +13,9 @@ export function Modal({ title, onClose, children, footer, width = 560, subtitle,
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const dirty = useRef(false)
+  const segnaModifiche = (e: React.SyntheticEvent) => {
+    if ((e.target as HTMLElement).closest('.modal') === ref.current) dirty.current = true
+  }
   const modificheEsterne = useRef(hasChanges)
   modificheEsterne.current = hasChanges
   const protezione = useRef(protectChanges); protezione.current = protectChanges // letta al momento: l'effetto della modale non va rifatto se cambia
@@ -66,7 +69,7 @@ export function Modal({ title, onClose, children, footer, width = 560, subtitle,
   }, [])
   return (
     <div className={`overlay${instant ? ' instant' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose() }}>
-      <div className={className ? `modal ${className}` : 'modal'} style={{ width }} role="dialog" aria-modal="true" aria-label={title} ref={ref} onInputCapture={() => { dirty.current = true }} onChangeCapture={() => { dirty.current = true }} onClickCapture={(e) => { const button = (e.target as HTMLElement).closest('button'); if (protectChanges && (dirty.current || modificheEsterne.current) && button?.closest('.modal-foot') && /^(chiudi|annulla)$/i.test(button.textContent?.trim() || '')) { e.preventDefault(); e.stopPropagation(); requestClose() } }}>
+      <div className={className ? `modal ${className}` : 'modal'} style={{ width }} role="dialog" aria-modal="true" aria-label={title} ref={ref} onInputCapture={segnaModifiche} onChangeCapture={segnaModifiche} onClickCapture={(e) => { /* solo i pulsanti di questa finestra: «Chiudi» di una finestra annidata (anteprima) chiude solo quella */ const button = (e.target as HTMLElement).closest('button'); if (protectChanges && (dirty.current || modificheEsterne.current) && button?.closest('.modal-foot') && button.closest('.modal') === ref.current && /^(chiudi|annulla)$/i.test(button.textContent?.trim() || '')) { e.preventDefault(); e.stopPropagation(); requestClose() } }}>
         <header className="modal-head">
           <div><h2>{title}</h2>{subtitle && <p className="muted small">{subtitle}</p>}</div>
           <button className="icon-btn" onClick={requestClose} aria-label="Chiudi"><X size={18} /></button>
@@ -85,8 +88,9 @@ export function Btn({ variant = 'soft', size = 'md', className = '', ...p }: Btn
 }
 
 /* ---------- Campi ---------- */
-export function Field({ label, children, hint, span }: { label: string; children: ReactNode; hint?: string; span?: number }) {
-  const id = useId()
+export function Field({ label, children, hint, span, id: customId }: { label: string; children: ReactNode; hint?: string; span?: number; id?: string }) {
+  const generatedId = useId()
+  const id = customId ?? generatedId
   return (
     <div className="field" style={span ? { gridColumn: `span ${span}` } : undefined}>
       <label htmlFor={id}>{label}</label>

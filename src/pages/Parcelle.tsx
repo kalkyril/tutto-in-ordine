@@ -1,3 +1,4 @@
+import { destinatarioParcella } from '../lib/destinatario'
 import { usePagination } from '../components/Pagination'
 import { useMemo, useState } from 'react'
 import { Download, Upload, Mail, Plus, Receipt } from 'lucide-react'
@@ -90,7 +91,7 @@ export default function ParcellePage({ incorporata = false }: { incorporata?: bo
                 return (
                   <tr key={p.id} onClick={() => setEd({ parcella: p })} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setEd({ parcella: p }) }}>
                     <td className="nowrap"><b>{p.numero}</b></td><td className="nowrap">{fmtDate(p.data)}</td><td>{nomeDoc(p.tipo, L.parcella)}</td>
-                    <td>{p.cliente_id ? anagraficaById.get(p.cliente_id)?.denominazione : ''}</td>
+                    <td>{destinatarioParcella(p, anagraficaById)?.denominazione}</td>
                     <td>{pr ? <button className="link-btn" onClick={(e) => { e.stopPropagation(); go({ page: 'pratica', id: pr.id }) }}><ColorDot color={pr.colore} size={9} /> {pr.titolo}</button> : ''}</td>
                     <td><Pill color={p.stato === 'pagata' ? '#22c55e' : p.stato === 'emessa' ? '#f59e0b' : p.stato === 'annullata' ? '#ef4444' : undefined}>{p.stato}</Pill></td>
                     <td className="n">{money(p.totale)}</td><td className="n">{money(p.netto)}</td>

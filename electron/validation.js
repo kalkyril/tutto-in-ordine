@@ -45,7 +45,7 @@ function record(table, obj) {
   for (const [key, value] of Object.entries(obj)) {
     if (value === null || value === undefined || value === '') continue
     if (key === 'id' || key.endsWith('_id')) id(value)
-    if (['data', 'data_ora', 'data_apertura', 'data_chiusura', 'data_pagamento', 'scadenza_pagamento', 'scadenza', 'inizio', 'fine', 'validita', 'consegna'].includes(key)) date(value, key)
+    if (['data', 'data_ora', 'data_apertura', 'data_chiusura', 'data_pagamento', 'scadenza_pagamento', 'scadenza', 'inizio', 'fine', 'validita', 'consegna', 'data_nascita'].includes(key)) date(value, key)
     if (['budget_ore', 'budget_importo'].includes(key) && (!Number.isFinite(Number(value)) || Number(value)<0)) throw new Error('Budget non valido')
     if (['minuti', 'tariffa_oraria', 'tariffa_totale', 'importo', 'quantita', 'valore', 'sg_perc', 'cpa_perc', 'iva_perc', 'rit_perc', 'bollo', 'compensi', 'spese_generali', 'cpa', 'imponibile', 'iva', 'spese_esenti', 'ritenuta', 'totale', 'netto', 'incassato', 'dimensione', 'promemoria_min'].includes(key)) {
       if (!Number.isFinite(Number(value)) || Number(value) < 0) throw new Error(`Il campo ${key} deve essere un numero non negativo`)
@@ -56,6 +56,15 @@ function record(table, obj) {
       if (!Array.isArray(l) || l.some((x) => !x || typeof x !== 'object' || !Number.isSafeInteger(x.id) || x.id <= 0 || !ruoliPersona.has(x.ruolo))) throw new Error('Formato non valido: persone')
     }
     if (key === 'indirizzi') { let l; try { l = JSON.parse(value) } catch { l = null } if (!Array.isArray(l) || l.length > 50 || l.some((x) => !x || typeof x !== 'object')) throw new Error('Formato non valido: indirizzi') }
+    if (key === 'cf_automatico' && ![0, 1].includes(value)) throw new Error('Modalità del codice fiscale non valida')
+    if (key === 'sesso' && !['M', 'F'].includes(value)) throw new Error('Genere non valido')
+    if (key === 'destinatario_locale') {
+      let d
+      try { d = JSON.parse(value) } catch { /* validato sotto */ }
+      if (!d || obj.cliente_id || !['persona', 'azienda'].includes(d.tipo) || typeof d.denominazione !== 'string' || !d.denominazione.trim() ||
+          Object.values(d).some(v => typeof v !== 'string' || v.length > 300)) throw new Error('Dati del destinatario del documento non validi')
+    }
+    if (key === 'dati_preventivo') { let o; try { o = JSON.parse(value) } catch { o = null } if (!o || typeof o !== 'object' || Array.isArray(o) || String(value).length > 4000) throw new Error('Formato non valido: dati del preventivo') }
     if (key === 'anno' && (!Number.isInteger(Number(value)) || Number(value) < 1000 || Number(value) > 9999)) throw new Error('Anno non valido')
     if (key === 'progressivo') id(value)
     if (['promemoria', 'calcolo'].includes(key)) { try { const parsed = typeof value === 'string' ? JSON.parse(value) : value; if (key === 'promemoria' && (!Array.isArray(parsed) || parsed.some((x) => !Number.isFinite(x) || x < 0 || x > 525600))) throw new Error() } catch { throw new Error(`Formato non valido: ${key}`) } }

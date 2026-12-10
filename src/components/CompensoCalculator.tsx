@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, CheckCircle2, ExternalLink } from 'lucide-react'
+import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { api } from '../api'
 import { useData } from '../store'
-import { Btn, Input, Select, Tabs, useAction } from './ui'
+import { Btn, Input, Select, Tabs } from './ui'
 import { calcolaParcella } from '../lib/calc'
 import { PRATICANTE_RANGE, RIFERIMENTO_VARIAZIONE, riferimentoPraticante, SCAGLIONE_OLTRE_32M, SCAGLIONE_OLTRE_520K, ambitoDi, calcolaCompenso, conciliazioneSostituisceFase, costruisciDettaglio, descrizioneCompenso, opzioniPctPiuParti, riferimentoUlteriore, variazioniValide, ternaCalcolata, maxPctPiuParti, type Ambito, type CompensoInput, type DettaglioCalcolo, type Scelta, type Terna, type VarDef, type VarId, type Variazioni } from '../lib/compenso'
 import { decimal, fmtNum, parseNumber } from '../lib/format'
@@ -10,6 +10,9 @@ import { righeProspetto } from '../lib/prospetto'
 import type { VoceParcella } from '../types'
 import { CONTI, eConti, type ContiStato } from '../lib/conti'
 import { ContiAvvocato } from './ContiAvvocato'
+import { PROCEDIMENTI, trovaProcedimento, type Procedimento } from '../lib/procedimenti'
+
+const gruppiProcedimenti: [string, Procedimento[]][] = [...PROCEDIMENTI.reduce((m, p) => m.set(p.gruppo, [...(m.get(p.gruppo) || []), p]), new Map<string, Procedimento[]>())]
 
 /**
  * Form del calcolo compensi: stessa impostazione del prospetto dei parametri ministeriali
@@ -40,6 +43,8 @@ export interface CalcState {
   variazioni?: Record<string, { on: boolean; pct: string; importo: string }>
   // voci «Fatture avvocati» (fattura, scorporo, ritenuta, compenso a ore)
   conti?: ContiStato
+  /** 1.0.7: procedimento con il suo nome («Sequestro conservativo»), oltre alla competenza della tabella */
+  procedimento?: string
 }
 
 export interface CalcRisultato {
@@ -91,7 +96,6 @@ function useDebounced<T>(v: T, ms = 450): T {
 
 export function CompensoForm({ initial, extraVoci = [], onResult }: { initial?: CalcState | null; extraVoci?: VoceParcella[]; onResult: (r: CalcRisultato) => void }) {
   const { settings } = useData()
-  const run = useAction()
   const al = settings.aliquote
   const init = initial
   const [anno, setAnno] = useState<2022 | 2014>(init?.anno ?? 2022)
@@ -124,6 +128,9 @@ export function CompensoForm({ initial, extraVoci = [], onResult }: { initial?: 
   const [pctParti, setPctParti] = useState(init?.pctParti ?? '0')
   const [varSt, setVarSt] = useState<Record<string, VarStato>>(init?.variazioni ?? {})
   const [pannello, setPannello] = useState<'aumenti' | 'riduzioni' | 'spese'>('aumenti')
+  const [procedimento, setProcedimento] = useState(init?.procedimento ?? '')
+  // il procedimento conta solo finché la competenza è quella della sua tabella
+  const proc = (() => { const p = trovaProcedimento(procedimento); return p && p.cod === competenza ? p.nome : '' })()
 
   const [struttura, setStruttura] = useState<Struttura | null>(null)
   const [vals, setVals] = useState<Valori | null>(null)
@@ -136,6 +143,7 @@ export function CompensoForm({ initial, extraVoci = [], onResult }: { initial?: 
   // elenco di tutte le competenze dei calcolatori del sito (stragiudiziale, civile, penale)
   useEffect(() => { api.tariffeCompetenze().then(setCompetenze).catch(() => setCompetenze([])) }, [])
   const ambito = ambitoDi(competenza)
+  const procScelto = proc ? trovaProcedimento(proc) : undefined
 
   // scaglioni e fasi per anno e competenza
   useEffect(() => {
@@ -220,12 +228,12 @@ export function CompensoForm({ initial, extraVoci = [], onResult }: { initial?: 
 
   const voci: VoceParcella[] = useMemo(() => {
     const v: VoceParcella[] = []
-    if (r.compenso > 0) v.push({ tipo: 'compenso', descrizione: descrizioneCompenso(input, tipo === 'tabellare' ? sel?.label || '' : '', nascondiTipo), quantita: 1, importo: r.compenso })
+    if (r.compenso > 0) v.push({ tipo: 'compenso', descrizione: descrizioneCompenso(input, tipo === 'tabellare' ? sel?.label || '' : '', nascondiTipo) + (proc ? ` – ${proc}` : ''), quantita: 1, importo: r.compenso })
     if (input.speseTrasferta) v.push({ tipo: 'spesa_imponibile', descrizione: 'Spese di trasferta (art. 27 DM 55/2014)', quantita: 1, importo: input.speseTrasferta })
     if (input.speseAltre) v.push({ tipo: 'spesa_imponibile', descrizione: 'Altre spese imponibili', quantita: 1, importo: input.speseAltre })
     if (input.speseEsenti) v.push({ tipo: 'spesa_esente', descrizione: 'Spese anticipate (art. 15 DPR 633/72)', quantita: 1, importo: input.speseEsenti })
     return v
-  }, [r.compenso, input, tipo, sel?.label, nascondiTipo])
+  }, [r.compenso, input, tipo, sel?.label, nascondiTipo, proc])
 
   const tutte = useMemo(() => [...voci, ...extraVoci], [voci, extraVoci])
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `aliq` è un oggetto nuovo a ogni render: contano i valori
@@ -233,10 +241,10 @@ export function CompensoForm({ initial, extraVoci = [], onResult }: { initial?: 
 
   const state: CalcState = useMemo(() => ({
     anno, competenza, tipo, scaglione, valore, metodo, pct, fasi: fasiSt, ulteriore, praticante, esito, esitoImp,
-    speseEsenti, trasferta, altre, sgOn, sgPct, ivaOn, cpaOn, ritOn, nascondiTipo, ulterioreOn, praticanteOn, parti, pctParti, variazioni: varSt,
-  }), [anno, competenza, tipo, scaglione, valore, metodo, pct, fasiSt, ulteriore, ulterioreOn, praticante, praticanteOn, esito, esitoImp, speseEsenti, trasferta, altre, sgOn, sgPct, ivaOn, cpaOn, ritOn, nascondiTipo, parti, pctParti, varSt])
+    speseEsenti, trasferta, altre, sgOn, sgPct, ivaOn, cpaOn, ritOn, nascondiTipo, ulterioreOn, praticanteOn, parti, pctParti, variazioni: varSt, ...(proc && { procedimento: proc }),
+  }), [proc, anno, competenza, tipo, scaglione, valore, metodo, pct, fasiSt, ulteriore, ulterioreOn, praticante, praticanteOn, esito, esitoImp, speseEsenti, trasferta, altre, sgOn, sgPct, ivaOn, cpaOn, ritOn, nascondiTipo, parti, pctParti, varSt])
 
-  const dettaglio = useMemo(() => costruisciDettaglio(input, r, tipo === 'tabellare' ? sel?.label || '' : '', nascondiTipo, voci.length), [input, r, tipo, sel?.label, nascondiTipo, voci.length])
+  const dettaglio = useMemo(() => { const d = costruisciDettaglio(input, r, tipo === 'tabellare' ? sel?.label || '' : '', nascondiTipo, voci.length); return proc ? { ...d, competenza: `${d.competenza} – ${proc}` } : d }, [input, r, tipo, sel?.label, nascondiTipo, voci.length, proc])
   // comunica il risultato al contenitore (solo se cambia davvero)
   const last = useRef('')
   useEffect(() => {
@@ -260,6 +268,17 @@ export function CompensoForm({ initial, extraVoci = [], onResult }: { initial?: 
   }
   const cambiaParti = (n: string) => { setParti(n); setPctParti(String(maxPctPiuParti(Number(n)))) }
   const cambiaCompetenza = (c: number) => { setCompetenza(c); if (c !== 360) setTipo('tabellare'); setVarSt({}); setParti('1'); setPctParti('0'); setFasiSt({}) }
+  // un procedimento scelto per nome porta con sé la competenza della sua tabella (se l'annualità non la prevede, si passa al 2022)
+  const scegliProcedimento = (v: string) => {
+    setProcedimento(v)
+    const p = trovaProcedimento(v)
+    if (!p) return
+    const voce = competenze.find((x) => x.cod === p.cod)
+    if (voce && !voce.anni.includes(anno)) setAnno(2022)
+    if (p.cod !== competenza) cambiaCompetenza(p.cod)
+  }
+  // scegliendo una competenza del decreto il procedimento per nome si toglie
+  const scegliCompetenza = (c: number) => { setProcedimento(''); cambiaCompetenza(c) }
   const cambiaAnno = (a: 2022 | 2014) => {
     setAnno(a); setVarSt({})
     const voce = competenze.find((x) => x.cod === competenza)
@@ -284,12 +303,14 @@ export function CompensoForm({ initial, extraVoci = [], onResult }: { initial?: 
 
   const rigaCompetenza = (
     <Riga etichetta="Competenza:">
-      <Select value={competenza} onChange={(e) => cambiaCompetenza(Number(e.target.value))} aria-label="Competenza">
+      <Select value={procScelto ? `p:${procScelto.nome}` : competenza} onChange={(e) => { const v = e.target.value; if (v.startsWith('p:')) scegliProcedimento(v.slice(2)); else scegliCompetenza(Number(v)) }} aria-label="Competenza">
         {competenze.length ? (['stragiudiziale', 'civile', 'penale'] as Ambito[]).map((am) => (
           <optgroup key={am} label={am === 'stragiudiziale' ? 'Stragiudiziale' : am === 'civile' ? 'Giudiziale civile' : 'Giudiziale penale'}>
             {competenze.filter((c) => c.ambito === am).map((c) => <option key={c.cod} value={c.cod} disabled={!c.anni.includes(anno)}>{c.nome}{c.anni.includes(anno) ? '' : ' (solo tabelle 2022)'}</option>)}
           </optgroup>
         )) : <><option value={360}>Assistenza stragiudiziale</option><option value={380}>Mediazione e Negoziazione assistita</option></>}
+        {/* 1.0.7: i procedimenti con il loro nome (sequestro conservativo, sfratto…), ciascuno con la tabella con cui si liquida */}
+        {competenze.length > 0 && gruppiProcedimenti.map(([gruppo, voci]) => <optgroup key={gruppo} label={`Procedimenti · ${gruppo}`}>{voci.map((p) => <option key={p.nome} value={`p:${p.nome}`}>{p.nome}</option>)}</optgroup>)}
         <optgroup label="Fatture avvocati e conti">{CONTI.map((c) => <option key={c.cod} value={c.cod}>{c.nome}</option>)}</optgroup>
       </Select>
     </Riga>
@@ -418,7 +439,6 @@ export function CompensoForm({ initial, extraVoci = [], onResult }: { initial?: 
           <label className="check"><input type="checkbox" checked={cpaOn} disabled={!accessoriAttivi} onChange={(e) => setCpaOn(e.target.checked)} /> CPA {decimal(al.cpa).replace(',00', '')}%</label>
           <label className="check"><input type="checkbox" checked={ritOn} onChange={(e) => setRitOn(e.target.checked)} /> Rit. acc. {decimal(al.rit).replace(',00', '')}%</label>
           <label className="check"><input type="checkbox" checked={nascondiTipo} onChange={(e) => setNascondiTipo(e.target.checked)} /> Nascondi tipo compenso</label>
-          <Btn size="sm" variant="ghost" onClick={() => run(() => api.apriCalcolatoreOnline())} title="Apre il calcolatore nel browser"><ExternalLink size={14} /> Calcolatore online</Btn>
         </div>
       </div>
 

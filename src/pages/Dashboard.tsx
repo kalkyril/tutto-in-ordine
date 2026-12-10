@@ -1,12 +1,13 @@
+import { api } from '../api'
 import { residuo } from '../lib/report'
 import { useMemo, useState, type CSSProperties } from 'react'
-import { AlarmClock, AlertTriangle, CalendarPlus, CheckSquare, FolderPlus, Gauge, UserPlus, FolderOpen, Star, Wallet } from 'lucide-react'
+import { AlarmClock, BookOpen, AlertTriangle, CalendarPlus, CheckSquare, FolderPlus, Gauge, UserPlus, FolderOpen, Star, Wallet } from 'lucide-react'
 import { useGestione } from '../components/GestioneAttivita'
 import { avvisiPratiche, consumoPratiche } from '../lib/budgetPratica'
 import { useData } from '../store'
 import { useNav } from '../nav'
 import { useEditors } from '../components/editors'
-import { Btn, ColorDot, PageHeader, Priorita } from '../components/ui'
+import { Btn, ColorDot, PageHeader, Priorita, useAction } from '../components/ui'
 import { ScadenzaRow, TodoRow } from '../components/items'
 import { EventoEsternoModal, EventoEsternoRow } from '../components/EventoEsterno'
 import { addDays, fmtDate, fmtLong, fmtTime, isLate, parse, ymd } from '../lib/dates'
@@ -20,6 +21,7 @@ export default function Dashboard() {
   const [extAperto, setExtAperto] = useState<import('../types').EventoEsterno | null>(null)
   const { go } = useNav()
   const ed = useEditors()
+  const run = useAction()
   const L = settings.etichette
   const clock = useClock()
   const now = new Date(clock)
@@ -143,6 +145,7 @@ export default function Dashboard() {
           </div>
         </section>
       </div>
+      <div className="row"><Btn variant="ghost" onClick={() => run(() => api.apriGuida())}><BookOpen size={16} /> Guida completa di TIO</Btn></div>
       {ed.element}
       {extAperto && <EventoEsternoModal evento={extAperto} onClose={() => setExtAperto(null)} />}
     </div>

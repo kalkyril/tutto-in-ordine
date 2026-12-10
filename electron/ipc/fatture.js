@@ -11,7 +11,7 @@ module.exports = function registra({ handle, changed, getWindow }) {
   const prepara = (id, opzioni) => {
     const parcella = db.getParcella(Number(id))
     if (!parcella) throw new Error('Documento non trovato')
-    const cliente = parcella.cliente_id ? db.get('anagrafica', parcella.cliente_id) : null
+    const cliente = parcella.cliente_id ? db.get('anagrafica', parcella.cliente_id) : JSON.parse(parcella.destinatario_locale || 'null')
     const originale = parcella.storno_di ? db.get('parcelle', parcella.storno_di) : null
     return { parcella, ...fatturapa.genera({ parcella, voci: parcella.voci, cliente, studio: db.getSettings().studio || {}, opzioni: opzioni || {}, collegata: originale && { numero: originale.numero, data: originale.data } }) }
   }

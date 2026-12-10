@@ -12,7 +12,7 @@ function createSource(html, base = os.tmpdir()) {
     return { file, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) }
   } catch (error) { fs.rmSync(dir, { recursive: true, force: true }); throw error }
 }
-async function renderPdf(html) {
+async function renderPdf(html, autore = '') {
   const { BrowserWindow, session } = require('electron'), source = createSource(html)
   let win
   try {
@@ -25,7 +25,12 @@ async function renderPdf(html) {
     win.webContents.on('will-navigate', event => event.preventDefault())
     await win.loadFile(source.file)
     // «Pagina N di M» dei documenti creati dai modelli è nel CSS della pagina (riquadro @bottom-right), sulla riga del piè di pagina
-    return await win.webContents.printToPDF({ pageSize: 'A4', printBackground: true, preferCSSPageSize: true })
+    const pdf = await win.webContents.printToPDF({ pageSize: 'A4', printBackground: true, preferCSSPageSize: true })
+    if (!autore) return pdf
+    const { PDFDocument } = require('pdf-lib')
+    const doc = await PDFDocument.load(pdf, { updateMetadata: false })
+    doc.setAuthor(autore)
+    return Buffer.from(await doc.save())
   } finally {
     if (win && !win.isDestroyed()) win.destroy()
     source.cleanup()

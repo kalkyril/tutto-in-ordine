@@ -15,7 +15,7 @@ const testoCella = (cella, testo, stile = 0) => `<c r="${cella}" s="${stile}" t=
 const numeroCella = (cella, numero) => `<c r="${cella}" s="3"><v>${numero}</v></c>`
 const descrizioneNormalizzata = testo => testo.replace(/\r\n?/g, '\n')
 
-function creaArchivio(righe) {
+function creaArchivio(righe, autore = '') {
   if (!Array.isArray(righe) || righe.length === 0) throw new Error('Seleziona almeno una pratica')
   if (righe.length > 349525) throw new Error('Troppe pratiche per un foglio Excel. Esporta una parte alla volta.')
   const dati = ['<row r="1">' + ['N. PRATICA', 'NOME PRATICA', 'N. ORE', 'COMPENSO'].map((titolo, i) => testoCella('ABCD'[i] + '1', titolo, 1)).join('') + '</row>']
@@ -35,10 +35,50 @@ function creaArchivio(righe) {
     dati.push(`<row r="${d}" ht="${altezzaDescrizione}" customHeight="1">${testoCella('A' + d, descrizione, 2)}</row><row r="${d + 1}"/>`)
     unioni.push(`<mergeCell ref="A${d}:D${d}"/>`)
   }
+  return cartellaExcel('Archivio', dati, autore, unioni)
+}
+
+function creaNotaExcel(p, cliente, settings) {
+  const studio = settings.studio || {}
+  const m = settings.modello_pdf || {}
+  let dettaglio
+  try { dettaglio = JSON.parse(p.calcolo || 'null')?.dettaglio } catch { /* documenti precedenti con sole voci */ }
+  const fasi = dettaglio && Array.isArray(dettaglio.fasi) ? [
+    ['Dettaglio del compenso', dettaglio.competenza], ['Tabelle', dettaglio.tabelle], ['Valore', dettaglio.valoreAffare],
+    ...dettaglio.fasi.map(f => [f.nome, f.importo]),
+  ] : []
+  const righe = [
+    ...(m.intestazione || [{ testo: studio.intestazione || studio.nome }]).map(r => [r.testo]), [settings.modello_pdf?.titoli?.proforma?.testo || 'Nota pro forma', p.numero],
+    ['Data', p.data], ['Destinatario', cliente?.denominazione],
+    ['Indirizzo', [cliente?.indirizzo, cliente?.cap, cliente?.citta, cliente?.provincia].filter(Boolean).join(' ')],
+    ['Codice fiscale', cliente?.codice_fiscale], ['Partita IVA', cliente?.partita_iva], ['Oggetto', p.oggetto],
+    ['Prestazione / spesa', 'Quantità', 'Importo unitario (€)', 'Totale (€)'],
+    ...p.voci.map(v => [v.descrizione, v.quantita, v.importo, Math.round(v.quantita * v.importo * 100) / 100]),
+    ...fasi, ['Compensi', p.compensi], ['Spese generali ' + p.sg_perc + '%', p.spese_generali],
+    [(p.contributo_nome || 'CPA') + ' ' + p.cpa_perc + '%', p.cpa], ['Imponibile', p.imponibile],
+    ['IVA ' + p.iva_perc + '%', p.iva], ['Anticipazioni escluse art. 15', p.spese_esenti],
+    ['Bollo', p.bollo], ['Totale', p.totale], ['Ritenuta ' + p.rit_perc + '%', -p.ritenuta],
+    ['Netto da pagare', p.netto], ['Note', p.note],
+    ...(settings.modello_pdf?.pagamento || [{ testo: studio.iban }]).map(r => [r.testo]),
+    ...(m.footer || [{ testo: [studio.indirizzo, studio.cap_citta].filter(Boolean).join(', ') }]).map(r => [r.testo]),
+    ['Documento di richiesta del compenso. Non costituisce fattura elettronica.'],
+  ]
+  const dati = righe.map((riga, i) => {
+    const celle = riga.map((v, j) => {
+      const cella = 'ABCD'[j] + (i + 1)
+      return typeof v === 'number' ? numeroCella(cella, v) : testoCella(cella, v || '')
+    })
+    return `<row r="${i + 1}">${celle.join('')}</row>`
+  })
+  return cartellaExcel('Nota pro forma', dati, require('./autore').autoreDocumento(studio), [])
+}
+
+function cartellaExcel(nome, dati, autore, unioni) {
   return creaZip([
-    { nome: '[Content_Types].xml', dati: `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${tipo}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${tipo}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${tipo}.styles+xml"/></Types>` },
-    { nome: '_rels/.rels', dati: `<Relationships xmlns="${relPacchetto}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
-    { nome: 'xl/workbook.xml', dati: `<workbook xmlns="${pagina}" xmlns:r="${rel}"><sheets><sheet name="Archivio" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+    { nome: '[Content_Types].xml', dati: `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${tipo}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${tipo}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${tipo}.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>` },
+    { nome: '_rels/.rels', dati: `<Relationships xmlns="${relPacchetto}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="${relPacchetto}/metadata/core-properties" Target="docProps/core.xml"/></Relationships>` },
+    { nome: 'docProps/core.xml', dati: `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>${escape(autore)}</dc:creator></cp:coreProperties>` },
+    { nome: 'xl/workbook.xml', dati: `<workbook xmlns="${pagina}" xmlns:r="${rel}"><sheets><sheet name="${nome}" sheetId="1" r:id="rId1"/></sheets></workbook>` },
     { nome: 'xl/_rels/workbook.xml.rels', dati: `<Relationships xmlns="${relPacchetto}"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>` },
     { nome: 'xl/styles.xml', dati: `<styleSheet xmlns="${pagina}">
       <fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
@@ -53,8 +93,8 @@ function creaArchivio(righe) {
       </cellXfs>
       <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
     </styleSheet>` },
-    { nome: 'xl/worksheets/sheet1.xml', dati: `<worksheet xmlns="${pagina}"><cols><col min="1" max="1" width="15" customWidth="1"/><col min="2" max="2" width="56" customWidth="1"/><col min="3" max="4" width="16" customWidth="1"/></cols><sheetData>${dati.join('')}</sheetData><mergeCells count="${unioni.length}">${unioni.join('')}</mergeCells></worksheet>` },
+    { nome: 'xl/worksheets/sheet1.xml', dati: `<worksheet xmlns="${pagina}"><cols><col min="1" max="1" width="${nome === 'Archivio' ? 15 : 56}" customWidth="1"/><col min="2" max="2" width="56" customWidth="1"/><col min="3" max="4" width="16" customWidth="1"/></cols><sheetData>${dati.join('')}</sheetData>${unioni.length ? `<mergeCells count="${unioni.length}">${unioni.join('')}</mergeCells>` : ''}</worksheet>` },
   ].map(({ nome, dati }) => ({ nome, dati: xml + dati })))
 }
 
-module.exports = { creaArchivio }
+module.exports = { creaArchivio, creaNotaExcel }

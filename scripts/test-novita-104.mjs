@@ -31,7 +31,7 @@ try {
   const campi = d.campiUsati(delega)
   assert.ok(campi.includes('persona.nome') && campi.includes('persona.cf') && d.usaAltraPersona(campi))
   const testo = d.compila(delega.corpo, v)
-  assert.ok(testo.includes('Giulia Rinaldi') && testo.includes('Paolo Neri') && testo.includes('NREPLA75C01F257K') && !/persona\./.test(testo))
+  assert.ok(testo.includes('Giulia Rinaldi') && testo.includes('Paolo Neri') && testo.includes('NREPLA75C01F257K') && !/persona\.(?!luogo_nascita|data_nascita)/.test(testo)) // 1.0.7: luogo e data di nascita vengono dall'anagrafica (qui non compilati)
   assert.ok(!d.usaAltraPersona(d.campiUsati(d.nuovoModello(settings, 'Lettera'))))
   ok('la delega usa delegante e delegato scelti; la lettera non chiede un’altra persona')
 

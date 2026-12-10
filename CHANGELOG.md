@@ -2,6 +2,38 @@
 
 Novità di ogni versione di TIO, dalla più recente. Come installare e usare TIO è spiegato nel [README](README.md).
 
+## Versione 1.0.7 — Dati di nascita nei documenti, intestazione sistemata, preventivo dell’avvocato
+
+Si installa sopra la 1.0.6: l’archivio resta allo schema 7. Le colonne nuove sono facoltative e le versioni precedenti le ignorano.
+
+- Il codice fiscale delle persone fisiche si calcola anche dai dati di nascita con le tabelle ANPR. La correzione manuale resta disponibile. La rubrica mostra Cognome Nome quando è ordinata per cognome e omette il titolo nella colonna.
+- Le parcelle dello studio legale accettano destinatari inseriti solo nel documento. La nota pro forma si esporta anche in Excel, con nome file modificabile e zoom in anteprima. I margini e il corpo del testo si configurano in Modello PDF. Il calcolatore Andreani si apre da Altre voci.
+- Una nota pro forma salvata si può duplicare come nuova bozza, con un nuovo numero al salvataggio. Prima dell’esportazione, gli avvisi segnalano eventuali dati mancanti nell’intestazione o nel destinatario e permettono di aprire il campo da correggere.
+- L’elenco delle pratiche dedica più spazio al titolo e mostra gli avvisi sulla destra. La guida completa si apre anche dalla Panoramica. Nei documenti il titolare figura come autore.
+
+- **Anagrafica:** per le persone fisiche **genere** (Uomo, Donna, Non specificato), **luogo e data di nascita**. Genere e data si propongono dal codice fiscale, finché non li scegli a mano. Nella scheda del contatto sono righe a sé. Per società ed enti c’è il **legale rappresentante**. Si importano anche da Excel e CSV.
+- **Documenti al maschile o al femminile:** «Il/La sottoscritto/a», «nato/a», «Sig./Sig.ra», «del/della» e simili diventano «Il sottoscritto… nato» oppure «La sottoscritta… nata». Vale il genere della persona del paragrafo: nella delega il delegante e il delegato hanno ciascuno il suo. Senza genere il testo resta com’è; «e/o» non si tocca. Vale anche nei modelli Word. Nuovi campi `{{destinatario.sottoscritto}}` e `{{destinatario.sig}}`.
+- **Documenti, campi compilati dall’anagrafica:** nuovi campi «nato» o «nata» (dal codice fiscale), luogo e data di nascita, residenza completa e legale rappresentante, per il destinatario e per l’altra persona. Delega e procura alle liti li usano già. I campi scritti a mano nei modelli esistenti si riconoscono anche loro: «luogo di nascita», «data di nascita», «C.F.», «codice fiscale», «residente in», anche con «del delegato».
+- **Documenti, campi tra doppie graffe:** il nome può contenere punteggiatura e simboli, per esempio `{{n° R.G. (anno)}}`, `{{importo €}}` o `{{data: inizio}}`. Un campo con una parte in grassetto, o spezzato dall’editor, resta collegato. Vale anche per i modelli Word.
+- **Documenti, scheda Intestazione:** «In ogni pagina» e «Solo nella prima pagina» sono due scelte con il disegno delle pagine e la spiegazione. «Linea tra intestazione e testo» sta con loro, e la copia dell’intestazione dei documenti di vendita ha un suo spazio in fondo.
+- **Corretto:** con l’intestazione solo sulla prima pagina, nel PDF il piè di pagina spariva dalla seconda pagina e saliva in cima al foglio dalla terza. Ora il piè di pagina resta in fondo a ogni pagina, e dalla seconda il testo parte dopo il margine di 2,5 cm. In Word il piè di pagina della prima pagina è una parte a sé.
+- **Parcelle e note pro forma, procedimenti per nome:** nel menu **Competenza** del calcolo con i parametri forensi ci sono più di 80 voci con il loro nome, raggruppate, per esempio sequestro conservativo o giudiziario, provvedimento d’urgenza ex art. 700, ATP, decreto ingiuntivo, sfratto, separazione consensuale, pignoramento presso terzi, riesame. Ognuna usa la tabella del D.M. 55/2014 con cui si liquida, e il procedimento compare nel documento.
+- **Preventivo dell’avvocato:** con «Preventivo» ci sono **Dati del preventivo**: descrizione del procedimento, controparte e ufficio giudiziario (presi dalla pratica), grado di complessità, acconto e polizza RC professionale. La polizza resta nelle Impostazioni per i preventivi successivi. Nel PDF compaiono i dati dell’incarico, le fasi con i compensi e le informazioni al cliente (art. 13, comma 5, e art. 12 L. 247/2012), con le firme e «Per accettazione». Da qui si crea anche la **procura alle liti**.
+- **Corretto:** chiudendo l’anteprima di un documento non ancora salvato compariva «Modifiche non salvate» della finestra sotto.
+- **Documenti, due colonne in Word e OpenDocument:** il testo ora si divide tra le due colonne come nell’anteprima. Prima Word riempiva la prima colonna fino in fondo alla pagina, e in un documento breve la seconda sembrava non esserci. Luogo e data restano a tutta larghezza e più staccati dall’intestazione, anche nel PDF.
+- **Editor dei documenti:** i campi `{{…}}` riconosciuti sono evidenziati nel foglio.
+  - corretto: uscendo dall’editor (cambio di scheda o di modello) il salvataggio usava i dati di quando era stato aperto e poteva annullare modifiche appena fatte, per esempio un campo personalizzato nuovo.
+- **Contatti e pratiche:**
+  - in «Nuova anagrafica» la pratica scelta in «Pratiche collegate» si collega anche senza premere «Collega»;
+  - nel modulo della pratica il «+» accanto al cliente (o alla controparte) già scelto aggiunge il nuovo contatto agli altri invece di sostituire quello presente;
+  - «Altre persone» si chiama **Altri contatti** e il pulsante **Aggiungi contatti**.
+- **Anteprima dei file della pratica:** oltre a PDF e immagini (ora anche GIF), «Anteprima» c’è per Word, Excel, PowerPoint, OpenDocument, testo, Markdown, CSV, RTF, JSON ed email salvate.
+  - Sul Mac usa Quick Look, che mostra il file com’è (anche .doc, .xls, .ppt, Pages, Numbers e Keynote).
+  - Su Windows mostra il contenuto (testo, tabelle e diapositive) in una pagina senza script; l’aspetto esatto resta con «Apri».
+- **Panoramica:** fino a 1320 punti di larghezza le schede stanno su due colonne; a 1220 «Pratiche attive» andava a capo a ogni parola.
+- **Studio TIO Mobile aggiornato** (`studi/tio-mobile.md`). Il primo passo proposto è l’agenda sul calendario del telefono con un codice QR. Lo studio descrive anche tre ostacoli: Google Calendar non legge la rete di casa (serve ICSx⁵), collegamento in chiaro sulla rete locale e richieste del firewall.
+- **Prove:** `test-novita-107`, scenario `smoke-107` nell’app vera.
+
 ## Versione 1.0.6 — Prompter, archivio Excel e ordinamenti
 
 - **Strumenti › Prompter** raccoglie i prompt con titolo, descrizione e corpo. L’elenco è ricercabile e ordinato in modo alfanumerico. I prompt si possono modificare, copiare e ritrovare nei backup di TIO.

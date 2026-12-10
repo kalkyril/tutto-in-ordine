@@ -70,7 +70,8 @@ try {
   assert.deepEqual(p.corpo.map((b) => b.allineamento), ['giustificato', 'destra'])
   const w = leggiZip(genera('docx', d2)).leggi('word/document.xml').toString()
   assert.ok(w.includes('<w:cols w:num="2"') && w.includes('w:val="both"') && w.includes('w:val="right"'))
-  assert.ok(leggiZip(genera('odt', d2)).leggi('styles.xml').toString().includes('fo:column-count="2"'))
+  // 1.0.7: le due colonne sono una sezione (bilanciata come nell'anteprima), non più un'impostazione della pagina
+  assert.ok(/<text:section text:style-name="Colonne2"[^>]*>[\s\S]*segue il documento/.test(leggiZip(genera('odt', d2)).leggi('content.xml').toString()))
   assert.ok(genera('rtf', d2).toString('latin1').includes('\\cols2') && genera('html', d2).toString().includes('column-count:2'))
   const uno = leggiZip(genera('docx', { ...d2, colonne: 1 })).leggi('word/document.xml').toString()
   assert.ok(!uno.includes('<w:cols'))

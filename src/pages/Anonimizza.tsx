@@ -149,7 +149,7 @@ function Analisi({ s, set, r, conteggi, inAttesa, onChiudi }: { s: Sessione; set
     }
     if (formato === 'pdf') {
       const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${esc(nomeBase)} anonimizzato</title><style>@page{size:A4;margin:20mm}body{font:11pt/1.5 Arial,sans-serif;color:#111}p{margin:0 0 .6em;white-space:pre-wrap}</style></head><body>${htmlDaBlocchi(blocchiDaTesto(r.testo))}</body></html>`
-      await run(() => api.printPdf(html, `${nomeBase} anonimizzato`))
+      await run(() => api.printPdf(html, `${nomeBase} anonimizzato`, null, undefined, true))
       return
     }
     const out = await run(() => api.anonSalva({ nome: `${nomeBase} anonimizzato`, formato, documento: { titolo: `${nomeBase} anonimizzato`, font: 'Arial', intestazione: [], footer: [], corpo: blocchiDaTesto(r.testo) } }))

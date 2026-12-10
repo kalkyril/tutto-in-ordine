@@ -60,7 +60,7 @@ module.exports = function registra({ handle, changed, getWindow }) {
       if (!f || typeof f.nome !== 'string' || typeof f.testo !== 'string' || f.testo.length > 50 * 1024 * 1024) throw new Error('File del pacchetto non valido')
       fs.writeFileSync(path.join(cartella, safeName(f.nome, 'file.csv')), f.testo, 'utf8')
     }
-    if (typeof p.riepilogo === 'string' && p.riepilogo.length < 16 * 1024 * 1024) fs.writeFileSync(path.join(cartella, 'Riepilogo.pdf'), await require('../print-pdf').renderPdf(p.riepilogo))
+    if (typeof p.riepilogo === 'string' && p.riepilogo.length < 16 * 1024 * 1024) fs.writeFileSync(path.join(cartella, 'Riepilogo.pdf'), await require('../print-pdf').renderPdf(p.riepilogo, require('../autore').autoreDocumento(db.getSettings().studio)))
     // contabili: copie dei file allegati ai pagamenti del periodo
     let contabili = 0
     const dir = path.join(db.getDataDir(), 'documenti', 'contabili')
