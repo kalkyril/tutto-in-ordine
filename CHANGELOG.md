@@ -2,6 +2,19 @@
 
 Novità di ogni versione di TIO, dalla più recente. Come installare e usare TIO è spiegato nel [README](README.md).
 
+## Versione 1.0.8 — Voci da anonimizzare, viste dell’anagrafica, Word più fedele
+
+Si installa sopra la 1.0.7: l’archivio resta allo schema 7.
+
+- **Anonimizza, scelta delle voci:** aperto un documento, l’elenco **Voci da anonimizzare** mostra ogni dato trovato, per categoria, con quante volte compare. Si toglie la spunta a una voce, a una categoria o a tutte. Un clic sul nome la mostra nel testo. Dal testo si può cambiare la categoria di un dato. Per una pratica intera si scelgono le categorie.
+- **Anonimizza, meno errori:** durate e pene non sono più scambiate per età, né metri quadri per targhe. Restano in chiaro leggi, regolamenti e sentenze citate, formule come «in via principale» e modi di dire come «Primo Piano». I nomi dei comuni si confrontano con le tabelle ANPR. Si riconoscono meglio nomi stranieri, minori, firme in calce, nomi con più parti e indirizzi senza numero civico.
+- **Anagrafica:** quattro visualizzazioni (rubrica, schede, elenco, per ruolo). La ricerca trova un contatto anche dal nome, dal numero o dal R.G. della pratica collegata. Nel modulo la città ha più spazio del CAP e «Genere» è sulla stessa riga delle scelte.
+- **Pratiche, Documenti:** testi più brevi per la cartella della pratica e per il provider esterno. La spiegazione si apre passando sulla «i».
+- **Anteprima dei file della pratica:** il pulsante c’è per ogni file. TIO legge anche Word, Excel e PowerPoint 97-2003 (`.doc`, `.xls`, `.ppt`), messaggi di Outlook (`.msg`), documenti firmati (`.p7m`, senza verifica della firma), modelli di Office, SVG ed elenco dei file negli ZIP.
+- **Documenti in Word, OpenDocument e RTF:** la distanza tra la linea dell’intestazione e il testo ora è fissa, quindi la data non finisce più a ridosso della linea. Margini, interlinea, titoli, elenchi e spazi seguono l’anteprima. Word non apre più i file in modalità compatibilità.
+- **Documenti su due colonne:** tabelle e immagini sono larghe quanto la colonna; prima potevano invadere quella accanto. In fondo non si aggiunge più una riga vuota.
+- **Impostazioni:** spiegazioni e descrizioni, comprese quelle di Backup e sicurezza, usano tutta la larghezza della pagina.
+
 ## Versione 1.0.7 — Dati di nascita nei documenti, intestazione sistemata, preventivo dell’avvocato
 
 Si installa sopra la 1.0.6: l’archivio resta allo schema 7. Le colonne nuove sono facoltative e le versioni precedenti le ignorano.

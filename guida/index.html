@@ -15,7 +15,7 @@
 <div class="guida">
 
 <aside class="indice" aria-label="Indice della guida">
-  <a class="marchio" href="#inizio"><img src="img/icona.png" alt=""><span>Guida di TIO<small>Versione 1.0.7</small></span></a>
+  <a class="marchio" href="#inizio"><img src="img/icona.png" alt=""><span>Guida di TIO<small>Versione 1.0.8</small></span></a>
   <button class="apri-indice" type="button" data-apri-indice aria-expanded="false">Indice</button>
   <nav>
     <div class="cerca">
@@ -145,7 +145,7 @@
 <div class="testo">
 
 <header class="copertina" id="inizio">
-  <p class="sopra">Guida completa · TIO 1.0.7</p>
+  <p class="sopra">Guida completa · TIO 1.0.8</p>
   <h1>Tutto In Ordine, spiegato bene.</h1>
   <p class="sotto">Il manuale di TIO, l’app unica per tutto il lavoro: dall’installazione al primo documento, dall’agenda ai pagamenti e alla fattura elettronica, fino a Documenti, Anonimizza ed Editor PDF, e a come TIO si collega ai programmi che usi già. Gratuito, sul tuo computer, anche senza internet.</p>
 </header>
@@ -171,16 +171,16 @@
 <div class="tabella"><table>
   <thead><tr><th>Sistema</th><th>File da scaricare</th></tr></thead>
   <tbody>
-    <tr><td>Mac con chip Apple (M1, M2…)</td><td><code>TIO-1.0.7-arm64.dmg</code> · macOS 13 Ventura o successivo</td></tr>
-    <tr><td>Mac con processore Intel</td><td><code>TIO-1.0.7.dmg</code> · macOS 13 o successivo</td></tr>
-    <tr><td>Windows</td><td><code>TIO-Setup-1.0.7.exe</code> · Windows 10 o 11 a 64 bit</td></tr>
+    <tr><td>Mac con chip Apple (M1, M2…)</td><td><code>TIO-1.0.8-arm64.dmg</code> · macOS 13 Ventura o successivo</td></tr>
+    <tr><td>Mac con processore Intel</td><td><code>TIO-1.0.8.dmg</code> · macOS 13 o successivo</td></tr>
+    <tr><td>Windows</td><td><code>TIO-Setup-1.0.8.exe</code> · Windows 10 o 11 a 64 bit</td></tr>
   </tbody>
 </table></div>
 <p>L’app occupa circa 420 MB su Mac e 510 MB su Windows, più l’archivio e i backup. Non sai che Mac hai? Menu Apple › <span class="percorso">Informazioni su questo Mac</span>: «Chip Apple M…» indica Apple Silicon, «Processore Intel» un Mac Intel.</p>
 <p>Gli installer sono nella pagina <strong>Releases</strong> del progetto su GitHub, insieme al file <code>SHA256SUMS.txt</code>. Per controllare che il file scaricato sia integro e sia proprio quello pubblicato, confronta il suo codice:</p>
 <ul>
-  <li>Mac, nel Terminale: <code>shasum -a 256 TIO-1.0.7-arm64.dmg</code></li>
-  <li>Windows, nel Prompt dei comandi: <code>certutil -hashfile TIO-Setup-1.0.7.exe SHA256</code></li>
+  <li>Mac, nel Terminale: <code>shasum -a 256 TIO-1.0.8-arm64.dmg</code></li>
+  <li>Windows, nel Prompt dei comandi: <code>certutil -hashfile TIO-Setup-1.0.8.exe SHA256</code></li>
 </ul>
 
 <h3 id="installare-mac">Su Mac</h3>
@@ -194,7 +194,7 @@
 
 <h3 id="installare-windows">Su Windows</h3>
 <ol class="passi">
-  <li>Scarica <code>TIO-Setup-1.0.7.exe</code>. Se il browser dice che il file «non viene scaricato comunemente», scegli di conservarlo (in Edge: menu <strong>…</strong> › <strong>Mantieni</strong> › <strong>Mantieni comunque</strong>).</li>
+  <li>Scarica <code>TIO-Setup-1.0.8.exe</code>. Se il browser dice che il file «non viene scaricato comunemente», scegli di conservarlo (in Edge: menu <strong>…</strong> › <strong>Mantieni</strong> › <strong>Mantieni comunque</strong>).</li>
   <li>Fai doppio clic. Se compare <strong>«Windows ha protetto il PC»</strong> (SmartScreen), premi <strong>Ulteriori informazioni</strong> e poi <strong>Esegui comunque</strong>. L’avviso dipende dalla mancanza di una firma digitale a pagamento.</li>
   <li>Segui l’installazione in italiano: non servono permessi da amministratore. TIO crea l’icona sul desktop e nel menu Start e alla fine si apre.</li>
 </ol>
@@ -290,7 +290,7 @@
   <thead><tr><th>Con</th><th>Cosa fa</th><th>Dove</th></tr></thead>
   <tbody>
     <tr><td>Provider calendario (gestionale o calendario online)</td><td>Mostra in Agenda gli impegni dei calendari collegati (in sola lettura), con i loro avvisi; dagli eventi riconosce le pratiche. L’agenda di TIO si esporta in <code>.ics</code>.</td><td><a href="#calendari-collegati">Calendari collegati</a></td></tr>
-    <tr><td>Provider documenti (gestionale o cloud)</td><td>Importa l’elenco delle pratiche; unisce la cartella dei documenti scaricati dal provider a quella di ogni pratica.</td><td><a href="#documenti-cliens">Documenti del provider</a></td></tr>
+    <tr><td>Provider esterno (gestionale o cloud)</td><td>Importa l’elenco delle pratiche; unisce la cartella dei documenti scaricati dal provider a quella di ogni pratica.</td><td><a href="#documenti-cliens">Documenti del provider</a></td></tr>
     <tr><td>Fatture e Corrispettivi, intermediario, commercialista</td><td>Prepara il file XML FatturaPA controllato, con il codice SDI del cliente.</td><td><a href="#fattura-elettronica">Fattura elettronica XML</a></td></tr>
     <tr><td>Word, Pages, LibreOffice</td><td>Usa la tua carta intestata Word come modello; crea documenti in Word, OpenDocument, RTF, PDF, HTML, Markdown e testo.</td><td><a href="#modelli-word">Modelli Word</a>, <a href="#crea-documento">Creare un documento</a></td></tr>
     <tr><td>Excel, Numbers, file CSV</td><td>Importa clienti, pratiche, scadenze e documenti contabili; esporta prima nota, scadenzario, voci da pagare e redditività.</td><td><a href="#importare">Importare i dati</a>, <a href="#prima-nota">Prima nota</a></td></tr>
@@ -357,7 +357,7 @@
 
 <h3 id="documenti-collegati">Documenti collegati, non copiati</h3>
 <p>TIO non copia i tuoi file: ricorda dove sono. Trascina un file nella scheda Documenti oppure sceglilo; resta nella tua cartella. Se lo sposti o lo rinomini, <strong>Sincronizza</strong> lo ritrova (cerca nelle cartelle indicate in <span class="percorso">Impostazioni › Documenti</span>).</p>
-<p><strong>Anteprima</strong> mostra un file senza aprire altri programmi: PDF e immagini, e anche Word, Excel, PowerPoint, OpenDocument, testo, Markdown, CSV, RTF ed email salvate. Sul Mac usa Quick Look, con l’aspetto esatto del file. Su Windows mostra il contenuto (testo, tabelle e diapositive); l’impaginazione esatta la vedi con «Apri».</p>
+<p><strong>Anteprima</strong> mostra un file senza aprire altri programmi: PDF e immagini, Word, Excel e PowerPoint (anche i vecchi <code>.doc</code>, <code>.xls</code> e <code>.ppt</code>), OpenDocument, testo, Markdown, CSV, RTF, email salvate (<code>.eml</code> e <code>.msg</code>), l’elenco dei file di un archivio ZIP e il documento dentro un file firmato <code>.p7m</code> (la firma non viene verificata). Sul Mac usa in genere Quick Look, con l’aspetto esatto del file. Su Windows mostra il contenuto (testo, tabelle e diapositive), senza l’impaginazione esatta: per quella usa <strong>Apri</strong>. Se un tipo di file non si può mostrare, un messaggio lo dice.</p>
 <ul>
   <li><strong>Ricerca nel testo</strong> di PDF, Word, Excel ed email; le <strong>scansioni</strong> si leggono con l’OCR italiano, sul computer.</li>
   <li><strong>Anteprima</strong> dei PDF e delle immagini senza aprire altri programmi; «Mostra nella cartella» per trovarli nel Finder o in Esplora file.</li>
@@ -367,7 +367,7 @@
 <p><strong>Più persone nello stesso lavoro.</strong> In <strong>Modifica</strong>, oltre a cliente e controparte principali, <strong>Altri contatti</strong> aggiunge altri clienti, controparti, fornitori e collaboratori: scegli il contatto dalla rubrica (o creane uno con <strong>+</strong>) e il suo ruolo in questo lavoro. <strong>Il tuo ruolo</strong> è quello che ricopri tu (Difensore, Domiciliatario, Progettista, Direttore dei lavori, CTU… o un testo libero). Con <strong>Seleziona contatti…</strong> scegli il ruolo, cerca in rubrica e spunta più nomi anche con ricerche diverse. Premi <strong>Aggiungi</strong> per inserirli tra le altre persone e <strong>Salva</strong> per confermare la pratica. Ogni lavoro può avere fino a 25 contatti distinti, principali compresi. Ogni persona conta una volta anche quando ha più ruoli e può partecipare ad altri lavori. Le pratiche storiche sopra soglia conservano i collegamenti. Con <strong>Imposta come principale</strong> scegli il cliente proposto per la parcella; il precedente resta tra gli altri clienti. La cronologia registra insieme le variazioni salvate. Per gli studi legali il controllo dei possibili conflitti comprende anche clienti e controparti aggiuntivi.</p>
 
 <h3 id="documenti-cliens">Documenti del provider</h3>
-<p>Se scarichi i documenti dei fascicoli dal tuo gestionale o da un servizio cloud in una cartella del computer, nella scheda Documenti della pratica scegli <strong>Collega cartella del provider…</strong> (oppure, per tutte le pratiche insieme, la cartella principale in <span class="percorso">Impostazioni › Integrazioni › Provider documenti</span>: ogni sottocartella viene abbinata alla sua pratica per numero o titolo). TIO mostra i documenti in tre gruppi:</p>
+<p>Se scarichi i documenti dei fascicoli dal tuo gestionale o da un servizio cloud in una cartella del computer, nella scheda Documenti della pratica scegli <strong>Collega cartella</strong> accanto a «Provider esterno» (oppure, per tutte le pratiche insieme, la cartella principale in <span class="percorso">Impostazioni › Integrazioni › Provider esterno</span>: ogni sottocartella viene abbinata alla sua pratica per numero o titolo). TIO mostra i documenti in tre gruppi:</p>
 <ul>
   <li><strong>In comune con il provider</strong>: lo stesso file è nella cartella del provider e in quella della pratica; compare una volta sola e si apre dalla copia sul computer;</li>
   <li><strong>Solo sul provider</strong> e <strong>Solo sul computer</strong>: i file presenti in una sola delle due cartelle.</li>
@@ -446,6 +446,7 @@
 <p>Clienti, controparti, fornitori e altri contatti, persone o società, con dati fiscali (codice fiscale, partita IVA, <strong>codice SDI</strong>), indirizzo, PEC e note. Per le persone fisiche anche <strong>genere</strong> (Uomo, Donna, Non specificato), <strong>luogo e data di nascita</strong>: genere e data si ricavano da soli dal codice fiscale. Con il genere i documenti si scrivono al maschile o al femminile: «Il/La sottoscritto/a… nato/a» diventa «La sottoscritta… nata». Per le società il <strong>legale rappresentante</strong>. Questi dati si compilano da soli nei documenti, per esempio nella delega e nella procura alle liti.</p>
 <p>Per una persona fisica, compila <strong>Nome e cognome</strong>, <strong>Genere</strong>, <strong>Data di nascita</strong> e <strong>Luogo di nascita</strong>. Per i nati in Italia usa il comune valido alla nascita, con la provincia tra parentesi in caso di omonimia. Per i nati all’estero inserisci lo Stato. Se il nominativo è composto, precisa il nome o il cognome nei campi per il calcolo.</p>
 <p>TIO calcola il codice fiscale ordinario sul computer usando le tabelle ANPR. Puoi sostituirlo con quello attribuito dall’Agenzia delle Entrate, anche in caso di omocodia. <strong>Usa calcolo automatico</strong> ripristina il calcolo dai dati della scheda.</p>
+<p>I pulsanti in alto a destra cambiano la visualizzazione: <strong>Rubrica</strong> con il dettaglio accanto, <strong>Schede</strong>, <strong>Elenco</strong> e <strong>Per ruolo</strong>, con una colonna per clienti, controparti e gli altri ruoli. TIO ricorda la scelta. La ricerca trova un contatto anche dal titolo, dal numero o dal R.G. di una pratica a cui è collegato.</p>
 <p>La colonna della rubrica mostra i nominativi senza titolo professionale o di cortesia. Scegli <strong>Ordine alfabetico per cognome</strong> per vedere le persone nella forma Cognome Nome. Le società mantengono la ragione sociale.</p>
 <ul>
   <li>Nella barra di ricerca puoi combinare più parole, per esempio cognome e città. Sono ricercabili anche indirizzi, CAP, provincia, PEC, email, telefoni, dati fiscali e note.</li>
@@ -745,9 +746,9 @@
 
 <h3 id="anonimizza-correggere">Correggere il risultato</h3>
 <ul>
-  <li><strong>Un clic su un dato evidenziato</strong> → «Lascia in chiaro»: il dato resta visibile in tutto il testo.</li>
+  <li><strong>Un clic su un dato evidenziato</strong> → «Lascia in chiaro»: il dato resta visibile in tutto il testo. Da qui si cambia anche la <strong>categoria</strong>, se TIO l’ha sbagliata.</li>
   <li><strong>Seleziona una parola</strong> → scegli la categoria e «Anonimizza»: viene coperta ovunque compaia. Le tue correzioni restano elencate.</li>
-  <li>A destra, <strong>Cosa anonimizzare</strong> accende o spegne intere categorie (per esempio lascia le date).</li>
+  <li>A destra, <strong>Voci da anonimizzare</strong> elenca tutto ciò che TIO ha trovato, per categoria: togli la spunta a una voce per lasciarla in chiaro in tutto il testo, oppure a una categoria intera (per esempio le date). <strong>Tutte</strong> e <strong>Nessuna</strong> valgono per l’intero documento. Un clic sul nome della voce la mostra nel testo; con più occorrenze, ogni clic passa alla successiva.</li>
   <li>Le icone dell’occhio mostrano il testo originale o quello anonimizzato.</li>
   <li>Se il PDF è una scansione o il testo letto è incompleto, <strong>Rileggi come scansione</strong> riconosce il testo dalle immagini delle pagine (OCR, sul computer; può richiedere qualche minuto).</li>
 </ul>

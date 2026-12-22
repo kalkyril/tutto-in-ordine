@@ -1,12 +1,13 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { FileText, FolderLock, ClipboardCopy, Eye, EyeOff, FileUp, KeyRound, RotateCcw, ScanText, Sparkles, Trash2, Undo2, Upload, X } from 'lucide-react'
+import { ChevronRight, FileText, FolderLock, Search, ClipboardCopy, Eye, EyeOff, FileUp, KeyRound, RotateCcw, ScanText, Sparkles, Trash2, Undo2, Upload, X } from 'lucide-react'
 import { api, type DocumentoAperto } from '../api'
 import { useNav } from '../nav'
+import { normalizzaRicerca as norm } from '../lib/recapiti'
 import { AnonimizzaPratica } from '../components/AnonimizzaPratica'
 import { useData } from '../store'
 import { Btn, PageHeader, Segmented, useAction, useFeedback } from '../components/ui'
 import { useZonaFile } from '../lib/trascina'
-import { anonimizza, ripristina, vociArchivio, ISTRUZIONI_IA, NOME_TAG, TAGS, type Segmento, type Tag, type Voce } from '../lib/anonimizza'
+import { anonimizza, ripristina, vociArchivio, ISTRUZIONI_IA, NOME_TAG, TAGS, type Segmento, type Tag, type Voce, type VoceTrovata } from '../lib/anonimizza'
 import { blocchiDaTesto, htmlDaBlocchi } from '../lib/documento'
 import { esc } from '../lib/format'
 
@@ -24,14 +25,15 @@ interface Sessione {
   nome: string; testo: string; sorgente?: number; tipo?: string; stato?: string
   /** testo così come letto dal file: il PDF oscurato richiede che le posizioni non siano cambiate */
   originale?: string
-  esclusi: Tag[]; ignorati: string[]; manuali: Voce[]
+  /** categorie spente e, voce per voce, i dati lasciati in chiaro (`VoceTrovata.chiave`) */
+  esclusi: Tag[]; inChiaro: string[]; manuali: Voce[]
   usaArchivio: boolean; includiStudio: boolean; reversibile: boolean
 }
 // la sessione resta in memoria finché TIO è aperto (si può passare ad altre sezioni e tornare); mai su disco
 let memoria: Sessione | null = null
 let chiaveCaricata: { nome: string; mappa: Record<string, string> } | null = null
 window.mngmnt?.on?.('blocca', () => { memoria = null; chiaveCaricata = null })
-const iniziale = (): Sessione => ({ nome: '', testo: '', esclusi: [], ignorati: [], manuali: [], usaArchivio: true, includiStudio: true, reversibile: true })
+const iniziale = (): Sessione => ({ nome: '', testo: '', esclusi: [], inChiaro: [], manuali: [], usaArchivio: true, includiStudio: true, reversibile: true })
 
 export default function Anonimizza() {
   const { route } = useNav()
@@ -43,9 +45,7 @@ export default function Anonimizza() {
   const { anagrafica, pratiche, settings } = useData()
   const archivio = useMemo(() => (s.usaArchivio ? vociArchivio({ anagrafica, pratiche, studio: s.includiStudio ? settings.studio : null }) : []), [s.usaArchivio, s.includiStudio, anagrafica, pratiche, settings.studio])
   const testo = useDeferredValue(s.testo)
-  const r = useMemo(() => anonimizza(testo, { esclusi: s.esclusi, ignorati: s.ignorati, manuali: s.manuali, archivio, reversibile: s.reversibile }), [testo, s.esclusi, s.ignorati, s.manuali, archivio, s.reversibile])
-  // per i conteggi della legenda servono anche le categorie escluse
-  const tutti = useMemo(() => (s.esclusi.length ? anonimizza(testo, { ignorati: s.ignorati, manuali: s.manuali, archivio }).conteggi : r.conteggi), [testo, s.esclusi.length, s.ignorati, s.manuali, archivio, r.conteggi])
+  const r = useMemo(() => anonimizza(testo, { esclusi: s.esclusi, chiaviIgnorate: s.inChiaro, manuali: s.manuali, archivio, reversibile: s.reversibile }), [testo, s.esclusi, s.inChiaro, s.manuali, archivio, s.reversibile])
 
   return (
     <div className="page anonimizza">
@@ -54,7 +54,7 @@ export default function Anonimizza() {
         actions={<Segmented value={vista} onChange={setVista} options={[{ id: 'anonimizza', label: <><FileText size={15} aria-hidden /> Un documento</> }, { id: 'pratica', label: <><FolderLock size={15} aria-hidden /> Una pratica</> }, { id: 'ripristina', label: <><RotateCcw size={15} aria-hidden /> Ripristina</> }]} />} />
       {vista === 'pratica' && <AnonimizzaPratica praticaIniziale={route.tab === 'pratica' ? route.id : undefined} />}
       {vista === 'pratica' ? null : vista === 'anonimizza'
-        ? (s.testo ? <Analisi s={s} set={set} r={r} conteggi={tutti} inAttesa={testo !== s.testo} onChiudi={() => setS(iniziale())} /> : <Inizio onApri={(d) => setS({ ...iniziale(), usaArchivio: s.usaArchivio, includiStudio: s.includiStudio, reversibile: s.reversibile, nome: d.nome, testo: d.testo, originale: d.testo, sorgente: d.id, tipo: d.tipo, stato: d.stato })} />)
+        ? (s.testo ? <Analisi s={s} set={set} r={r} inAttesa={testo !== s.testo} onChiudi={() => setS(iniziale())} /> : <Inizio onApri={(d) => setS({ ...iniziale(), usaArchivio: s.usaArchivio, includiStudio: s.includiStudio, reversibile: s.reversibile, nome: d.nome, testo: d.testo, originale: d.testo, sorgente: d.id, tipo: d.tipo, stato: d.stato })} />)
         : <Ripristino mappaSessione={s.reversibile && s.testo ? r.mappa : null} nomeSessione={s.nome} />}
       <p className="anon-credito muted small">Si ringrazia <button type="button" className="link" onClick={() => api.openExternal(RIZZO_PII)}>Simone Rizzo</button> per l’ispirazione: la rete di controlli su codici fiscali, IBAN, partite IVA e carte deriva da Rizzo PII (licenza MIT).</p>
     </div>
@@ -101,7 +101,7 @@ function Inizio({ onApri }: { onApri: (d: DocumentoAperto) => void }) {
   )
 }
 
-function Analisi({ s, set, r, conteggi, inAttesa, onChiudi }: { s: Sessione; set: (p: Partial<Sessione>) => void; r: ReturnType<typeof anonimizza>; conteggi: Partial<Record<Tag, number>>; inAttesa: boolean; onChiudi: () => void }) {
+function Analisi({ s, set, r, inAttesa, onChiudi }: { s: Sessione; set: (p: Partial<Sessione>) => void; r: ReturnType<typeof anonimizza>; inAttesa: boolean; onChiudi: () => void }) {
   const { settings } = useData()
   const run = useAction()
   const { toast, confirm } = useFeedback()
@@ -127,9 +127,41 @@ function Analisi({ s, set, r, conteggi, inAttesa, onChiudi }: { s: Sessione; set
   }
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { setScelta(null); setSelezione(null) } }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k) }, [])
 
-  const lasciaInChiaro = (seg: Segmento) => { set({ ignorati: [...s.ignorati, seg.t], manuali: s.manuali.filter((m) => m.testo.toLowerCase() !== seg.t.toLowerCase()) }); setScelta(null) }
-  const aggiungi = () => { if (!selezione) return; set({ manuali: [...s.manuali.filter((m) => m.testo !== selezione.testo), { testo: selezione.testo, tag: tagNuovo }], ignorati: s.ignorati.filter((i) => i.toLowerCase() !== selezione.testo.toLowerCase()) }); setSelezione(null); window.getSelection()?.removeAllRanges() }
-  const tagAttivo = (t: Tag) => !s.esclusi.includes(t)
+  const voceDi = (seg: Segmento) => r.voci.find((v) => v.chiave === seg.chiave)
+  /** Spunta o toglie la spunta a una voce; se la sua categoria era spenta, si riaccende solo per quella voce. */
+  const scegli = (v: VoceTrovata, attiva: boolean) => {
+    const spenta = s.esclusi.includes(v.tag)
+    const altre = spenta && attiva ? r.voci.filter((x) => x.tag === v.tag && x.chiave !== v.chiave).map((x) => x.chiave) : []
+    const resto = s.inChiaro.filter((k) => k !== v.chiave)
+    set({ esclusi: spenta && attiva ? s.esclusi.filter((t) => t !== v.tag) : s.esclusi, inChiaro: [...new Set([...resto, ...altre, ...(attiva ? [] : [v.chiave])])] })
+  }
+  const scegliCategorie = (tag: Tag[], attive: boolean) => {
+    const chiavi = new Set(r.voci.filter((v) => tag.includes(v.tag)).map((v) => v.chiave))
+    const resto = s.esclusi.filter((t) => !tag.includes(t))
+    set({ esclusi: attive ? resto : [...resto, ...tag], inChiaro: s.inChiaro.filter((k) => !chiavi.has(k)) })
+  }
+  const lasciaInChiaro = (seg: Segmento) => { const v = voceDi(seg); if (v) scegli(v, false); setScelta(null) }
+  /** «Franco» riconosciuto come città? La voce passa alla categoria giusta, in ogni forma in cui compare. */
+  const cambiaCategoria = (seg: Segmento, tag: Tag) => {
+    const forme = voceDi(seg)?.forme || [seg.t]
+    set({ manuali: [...s.manuali.filter((m) => !forme.includes(m.testo)), ...forme.map((testo) => ({ testo, tag }))] }); setScelta(null)
+  }
+  // dal nome nell'elenco si va al punto del testo; ogni clic passa all'occorrenza successiva
+  const giro = useRef<{ chiave: string; i: number }>({ chiave: '', i: -1 })
+  const vaiA = (v: VoceTrovata) => {
+    setMostra('evidenziato'); setModifica(false)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const punti = [...(area.current?.querySelectorAll<HTMLElement>('.pii') || [])].filter((b) => b.dataset.ph === v.ph)
+      if (!punti.length) return
+      const i = giro.current.chiave === v.chiave ? (giro.current.i + 1) % punti.length : 0
+      giro.current = { chiave: v.chiave, i }
+      const box = area.current!, b = punti[i]
+      box.scrollTo({ top: b.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - box.clientHeight / 3 })
+      for (const p of box.querySelectorAll('.pii.trovato')) p.classList.remove('trovato')
+      b.classList.add('trovato')
+    }))
+  }
+  const aggiungi = () => { if (!selezione) return; set({ manuali: [...s.manuali.filter((m) => m.testo !== selezione.testo), { testo: selezione.testo, tag: tagNuovo }], inChiaro: s.inChiaro.filter((k) => !r.voci.some((v) => v.chiave === k && v.forme.some((f) => f.toLowerCase() === selezione.testo.toLowerCase()))), esclusi: s.esclusi.filter((t) => t !== tagNuovo) }); setSelezione(null); window.getSelection()?.removeAllRanges() }
   const copia = async (testo: string, msg: string) => { try { await navigator.clipboard.writeText(testo); toast(msg) } catch { toast('Copia non riuscita', 'err') } }
 
   const salva = async () => {
@@ -165,7 +197,6 @@ function Analisi({ s, set, r, conteggi, inAttesa, onChiudi }: { s: Sessione; set
     for (const x of r.segmenti) { if (n > ANTEPRIMA_MAX) break; out.push(x); n += x.t.length }
     return out
   }, [r.segmenti])
-  const totale = Object.values(conteggi).reduce((a, b) => a + (b || 0), 0)
 
   return (
     <div className="anon-griglia">
@@ -201,6 +232,7 @@ function Analisi({ s, set, r, conteggi, inAttesa, onChiudi }: { s: Sessione; set
             {s.testo.length > ANTEPRIMA_MAX && <p className="muted small">Anteprima dei primi 150.000 caratteri: copia e salvataggio comprendono tutto il documento.</p>}
             {scelta && <div className="anon-pop" style={{ left: scelta.x, top: scelta.y }} role="dialog" aria-label="Dato anonimizzato">
               <b>{NOME_TAG[scelta.seg.tag!]}</b><span className="muted small">diventa <code>{scelta.seg.ph}</code> · {FONTE[scelta.seg.fonte!]}</span>
+              <label className="anon-pop-tag small">Categoria <select value={scelta.seg.tag} onChange={(e) => cambiaCategoria(scelta.seg, e.target.value as Tag)}>{TAGS.map((t) => <option key={t.tag} value={t.tag}>{t.nome}</option>)}</select></label>
               <div className="row"><Btn size="sm" autoFocus onClick={() => lasciaInChiaro(scelta.seg)}><Eye size={14} /> Lascia in chiaro</Btn><Btn size="sm" variant="ghost" onClick={() => setScelta(null)}>Chiudi</Btn></div>
             </div>}
             {selezione && <div className="anon-pop" style={{ left: selezione.x, top: selezione.y }} role="dialog" aria-label="Anonimizza la selezione">
@@ -208,10 +240,11 @@ function Analisi({ s, set, r, conteggi, inAttesa, onChiudi }: { s: Sessione; set
               <div className="row"><select value={tagNuovo} onChange={(e) => setTagNuovo(e.target.value as Tag)} aria-label="Categoria">{TAGS.map((t) => <option key={t.tag} value={t.tag}>{t.nome}</option>)}</select><Btn size="sm" variant="primary" onClick={aggiungi}>Anonimizza</Btn></div>
             </div>}
           </div>}
-        <p className="muted small anon-aiuto">Fai clic su un dato evidenziato per lasciarlo in chiaro; seleziona una parola per anonimizzarla in tutto il documento. Controlla sempre il risultato prima di condividerlo.</p>
+        <p className="muted small anon-aiuto">Scegli nell’elenco le voci da anonimizzare. Fai clic su un dato evidenziato per lasciarlo in chiaro o cambiarne la categoria; seleziona una parola per anonimizzarla in tutto il documento. Controlla sempre il risultato prima di condividerlo.</p>
       </section>
 
       <aside className="anon-lato">
+        <ElencoVoci voci={r.voci} onVoce={scegli} onCategorie={scegliCategorie} onVai={vaiA} />
         <section className="card">
           <div className="card-head"><h2>Usa il risultato</h2></div>
           <div className="anon-azioni">
@@ -230,31 +263,62 @@ function Analisi({ s, set, r, conteggi, inAttesa, onChiudi }: { s: Sessione; set
           </div>
         </section>
         <section className="card">
-          <div className="card-head"><h2>Cosa anonimizzare</h2><span className="pill">{totale}</span></div>
-          <ul className="anon-tag">
-            {TAGS.filter((t) => conteggi[t.tag] || !tagAttivo(t.tag)).map((t) => (
-              <li key={t.tag}><label className="check"><input type="checkbox" checked={tagAttivo(t.tag)} onChange={() => set({ esclusi: tagAttivo(t.tag) ? [...s.esclusi, t.tag] : s.esclusi.filter((x) => x !== t.tag) })} />
-                <i className={`pallino f-${FAMIGLIA[t.tag]}`} aria-hidden /><span className="grow">{t.nome}</span><em>{conteggi[t.tag] || 0}</em></label></li>
-            ))}
-            {!totale && <li className="muted small">Nessun dato personale trovato. Seleziona nel testo ciò che vuoi anonimizzare.</li>}
-          </ul>
-        </section>
-        <section className="card">
           <div className="card-head"><h2>Opzioni</h2></div>
           <label className="check"><input type="checkbox" checked={s.usaArchivio} onChange={(e) => set({ usaArchivio: e.target.checked })} /> Riconosci {settings.profilo === 'ditta' ? `clienti, fornitori e ${settings.etichette.pratiche.toLowerCase()}` : 'clienti, controparti e pratiche'} dell’archivio</label>
           <label className="check"><input type="checkbox" checked={s.includiStudio} disabled={!s.usaArchivio} onChange={(e) => set({ includiStudio: e.target.checked })} /> Anonimizza anche i dati della tua attività</label>
           <label className="check"><input type="checkbox" checked={s.reversibile} onChange={(e) => set({ reversibile: e.target.checked })} /> Conserva la chiave per ripristinare i dati</label>
           {!s.reversibile && <p className="muted small">Anonimizzazione definitiva: non esiste alcun modo di risalire ai valori originali.</p>}
         </section>
-        {(s.ignorati.length > 0 || s.manuali.length > 0) && <section className="card">
-          <div className="card-head"><h2>Le tue correzioni</h2><Btn size="sm" variant="ghost" onClick={() => set({ ignorati: [], manuali: [] })}><Undo2 size={14} /> Annulla tutte</Btn></div>
+        {s.manuali.length > 0 && <section className="card">
+          <div className="card-head"><h2>Le tue correzioni</h2><Btn size="sm" variant="ghost" onClick={() => set({ manuali: [] })}><Undo2 size={14} /> Annulla tutte</Btn></div>
           <ul className="anon-correzioni">
             {s.manuali.map((m) => <li key={'m' + m.testo}><span className="grow">«{m.testo}» <span className="muted small">anonimizzato come {NOME_TAG[m.tag].toLowerCase()}</span></span><button type="button" className="icon-btn" aria-label={`Togli «${m.testo}»`} onClick={() => set({ manuali: s.manuali.filter((x) => x !== m) })}><Trash2 size={14} /></button></li>)}
-            {s.ignorati.map((t) => <li key={'i' + t}><span className="grow">«{t}» <span className="muted small">lasciato in chiaro</span></span><button type="button" className="icon-btn" aria-label={`Anonimizza di nuovo «${t}»`} onClick={() => set({ ignorati: s.ignorati.filter((x) => x !== t) })}><Undo2 size={14} /></button></li>)}
           </ul>
         </section>}
       </aside>
     </div>
+  )
+}
+
+/** Le voci trovate nel documento, per categoria: si sceglie una per una (o per categoria intera) che cosa anonimizzare. */
+function ElencoVoci({ voci, onVoce, onCategorie, onVai }: { voci: VoceTrovata[]; onVoce: (v: VoceTrovata, attiva: boolean) => void; onCategorie: (t: Tag[], attive: boolean) => void; onVai: (v: VoceTrovata) => void }) {
+  const [cerca, setCerca] = useState('')
+  const [chiuse, setChiuse] = useState<Tag[]>([])
+  const q = norm(cerca.trim())
+  const gruppi = TAGS.map((t) => ({ ...t, tutte: voci.filter((v) => v.tag === t.tag) })).filter((g) => g.tutte.length)
+    .map((g) => ({ ...g, viste: q && !norm(g.nome).includes(q) ? g.tutte.filter((v) => v.forme.some((f) => norm(f).includes(q))) : g.tutte })).filter((g) => g.viste.length)
+  const attive = voci.filter((v) => v.attiva).length
+  const tag = [...new Set(voci.map((v) => v.tag))]
+  return (
+    <section className="card anon-voci">
+      <div className="card-head"><h2>Voci da anonimizzare</h2><span className="pill" role="status" aria-label={`${attive} voci scelte su ${voci.length}`}>{attive} di {voci.length}</span></div>
+      {!voci.length ? <p className="muted small">Nessun dato personale trovato. Seleziona nel testo ciò che vuoi anonimizzare.</p> : <>
+        <div className="anon-voci-barra">
+          <label className="search-box"><Search size={14} aria-hidden /><input type="search" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca una voce" aria-label="Cerca tra le voci trovate" /></label>
+          <Btn size="sm" variant="ghost" disabled={attive === voci.length} onClick={() => onCategorie(tag, true)}>Tutte</Btn>
+          <Btn size="sm" variant="ghost" disabled={!attive} onClick={() => onCategorie(tag, false)}>Nessuna</Btn>
+        </div>
+        <div className="anon-voci-elenco">
+          {gruppi.map((g) => {
+            const n = g.tutte.filter((v) => v.attiva).length, aperta = !!q || !chiuse.includes(g.tag)
+            return <div key={g.tag} className="anon-gruppo" role="group" aria-label={g.nome}>
+              <div className="anon-gruppo-testa">
+                <input type="checkbox" checked={n === g.tutte.length} ref={(el) => { if (el) el.indeterminate = n > 0 && n < g.tutte.length }} onChange={() => onCategorie([g.tag], n < g.tutte.length)} aria-label={`Anonimizza tutta la categoria ${g.nome}`} />
+                <button type="button" aria-expanded={aperta} onClick={() => setChiuse((c) => (c.includes(g.tag) ? c.filter((x) => x !== g.tag) : [...c, g.tag]))}><i className={`pallino f-${FAMIGLIA[g.tag]}`} aria-hidden /><span className="grow">{g.nome}</span><em>{n}/{g.tutte.length}</em><ChevronRight size={14} className={aperta ? 'aperta' : ''} aria-hidden /></button>
+              </div>
+              {aperta && <ul>{g.viste.map((v) => {
+                const altre = v.forme.filter((f) => f !== v.testo)
+                return <li key={v.chiave} className={v.attiva ? '' : 'in-chiaro'}>
+                  <input type="checkbox" checked={v.attiva} onChange={(e) => onVoce(v, e.target.checked)} aria-label={`Anonimizza ${v.testo}`} />
+                  <button type="button" disabled={!v.attiva} onClick={() => onVai(v)} title={v.attiva ? `Diventa ${v.ph} · ${FONTE[v.fonte]}. Clic per vederlo nel testo` : 'Resta in chiaro'}><span className="grow">{v.testo}{altre.length > 0 && <small>anche: {altre.slice(0, 4).join(', ')}{altre.length > 4 ? '…' : ''}</small>}</span>{v.n > 1 && <em aria-label={`${v.n} volte`}>×{v.n}</em>}</button>
+                </li>
+              })}</ul>}
+            </div>
+          })}
+          {!gruppi.length && <p className="muted small">Nessuna voce corrisponde alla ricerca.</p>}
+        </div>
+      </>}
+    </section>
   )
 }
 

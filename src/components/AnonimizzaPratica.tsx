@@ -4,7 +4,7 @@ import { api } from '../api'
 import { useData } from '../store'
 import { Btn, Field, useAction, useFeedback } from './ui'
 import { PraticaSelect } from './forms'
-import { anonimizza, Uniformatore, vociArchivio } from '../lib/anonimizza'
+import { anonimizza, TAGS, Uniformatore, vociArchivio, type Tag } from '../lib/anonimizza'
 import { blocchiDaTesto } from '../lib/documento'
 
 const LEGGIBILI = /\.(pdf|docx|odt|rtf|txt|md|markdown|eml|html?|csv)$/i
@@ -21,6 +21,7 @@ export function AnonimizzaPratica({ praticaIniziale }: { praticaIniziale?: numbe
   const docs = useMemo(() => documenti.filter((d) => d.pratica_id === praticaId && LEGGIBILI.test(d.nome || d.percorso || '')), [documenti, praticaId])
   const [esclusi, setEsclusi] = useState<Set<number>>(new Set())
   const [o, setO] = useState({ usaArchivio: true, includiStudio: true, reversibile: true, ocr: false })
+  const [tagEsclusi, setTagEsclusi] = useState<Tag[]>([])
   const [esiti, setEsiti] = useState<Record<number, Esito>>({})
   const [cartella, setCartella] = useState<string | null>(null)
   const [lavoro, setLavoro] = useState(false)
@@ -38,7 +39,7 @@ export function AnonimizzaPratica({ praticaIniziale }: { praticaIniziale?: numbe
       try {
         const d = await api.anonApriDocumento(doc.id, o.ocr)
         if (!d.testo.trim()) { setEsiti((e) => ({ ...e, [doc.id]: { stato: 'vuoto', dettaglio: d.stato === 'scansione' ? 'scansione: attiva «Leggi anche i PDF scansionati»' : 'nessun testo' } })); continue }
-        const r = uni.applica(anonimizza(d.testo, { archivio, reversibile: o.reversibile }))
+        const r = uni.applica(anonimizza(d.testo, { archivio, esclusi: tagEsclusi, reversibile: o.reversibile }))
         let pos = 0
         const posizioni = r.segmenti.flatMap((s) => { const a = pos; pos += s.t.length; return s.tag ? [{ start: a, end: pos, da: s.t, a: s.ph! }] : [] })
         const formato = d.tipo === 'pdf' && d.id ? 'pdf-originale' : d.tipo === 'docx' && d.id ? 'docx-originale' : 'txt'
@@ -65,6 +66,10 @@ export function AnonimizzaPratica({ praticaIniziale }: { praticaIniziale?: numbe
         <label className="check"><input type="checkbox" checked={o.reversibile} onChange={(e) => setO({ ...o, reversibile: e.target.checked })} /> Salva una chiave di ripristino comune</label>
         <label className="check"><input type="checkbox" checked={o.ocr} onChange={(e) => setO({ ...o, ocr: e.target.checked })} /> Leggi anche i PDF scansionati (riconoscimento del testo nelle immagini, più lento)</label>
       </div>
+      <details className="anon-pratica-categorie">
+        <summary>Categorie da anonimizzare: {tagEsclusi.length ? `${TAGS.length - tagEsclusi.length} di ${TAGS.length}` : 'tutte'}</summary>
+        <div>{TAGS.map((t) => <label key={t.tag} className="check"><input type="checkbox" checked={!tagEsclusi.includes(t.tag)} disabled={lavoro} onChange={(e) => setTagEsclusi((x) => (e.target.checked ? x.filter((y) => y !== t.tag) : [...x, t.tag]))} /> {t.nome}</label>)}</div>
+      </details>
     </section>
     {praticaId && <section className="card">
       <div className="card-head"><h2>Documenti</h2><span className="pill">{scelti.length} di {docs.length}</span></div>

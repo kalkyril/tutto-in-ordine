@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from 'react'
-import { ArrowDown, ArrowUp, Check, Minus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Info, Minus, X } from 'lucide-react'
 import { PALETTE } from '../lib/defaults'
 import { textOn } from '../lib/colors'
 import { useData } from '../store'
@@ -148,6 +148,20 @@ export function Pill({ children, color, title }: { children: ReactNode; color?: 
   return <span className="pill" title={title} style={color ? { background: color + '22', color: 'var(--text)', boxShadow: `inset 0 0 0 1px ${color}55` } : undefined}>{children}</span>
 }
 
+/** 1.0.8: «i» cerchiata con un approfondimento che compare passando il cursore (o arrivando con Tab, o con un clic). Esc lo chiude. */
+export function Informazioni({ children, etichetta = 'Informazioni' }: { children: ReactNode; etichetta?: string }) {
+  const id = useId()
+  const [aperto, setAperto] = useState(false)
+  return (
+    <span className="info-aiuto" onMouseEnter={() => setAperto(true)} onMouseLeave={() => setAperto(false)}>
+      <button type="button" className="info-icona" aria-label={etichetta} aria-describedby={aperto ? id : undefined} aria-expanded={aperto}
+        onFocus={() => setAperto(true)} onBlur={() => setAperto(false)} onClick={() => setAperto(true)}
+        onKeyDown={(e) => { if (e.key === 'Escape' && aperto) { e.stopPropagation(); setAperto(false) } }}><Info size={15} aria-hidden /></button>
+      {aperto && <span className="info-box" role="tooltip" id={id}>{children}</span>}
+    </span>
+  )
+}
+
 export function Empty({ icon, title, text, action }: { icon?: ReactNode; title: string; text?: string; action?: ReactNode }) {
   return (
     <div className="empty">
@@ -180,9 +194,9 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
   )
 }
 
-export function Segmented<T extends string>({ options, value, onChange, disabled = false }: { disabled?: boolean; options: { id: T; label: ReactNode; title?: string }[]; value: T; onChange: (v: T) => void }) {
+export function Segmented<T extends string>({ options, value, onChange, disabled = false, etichettaDa }: { disabled?: boolean; etichettaDa?: string; options: { id: T; label: ReactNode; title?: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="segmented" role="group">
+    <div className="segmented" role="group" aria-labelledby={etichettaDa}>
       {options.map((o) => (
         <button type="button" key={o.id} disabled={disabled} title={o.title} aria-label={o.title} className={value === o.id ? 'on' : ''} aria-pressed={value === o.id} onClick={() => onChange(o.id)}>{o.label}</button>
       ))}

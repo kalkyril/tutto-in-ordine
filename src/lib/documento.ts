@@ -700,7 +700,7 @@ export function documentoHtml(m: ModelloDocumento, c: Compilazione, anteprima = 
   ${fontFaceCss({ ...m, pagamento: [] })}
   @page{size:A4;margin:${mg.sopra}mm ${mg.lati}mm ${mg.sotto + (m.numeriPagina && !ultima ? 4 : 0)}mm;${numeriCss}}*{box-sizing:border-box}
   body{font:${pt}pt/1.5 ${famigliaFont(m.fontDocumento, m.fontPersonali)};color:#14202e;margin:0;${anteprima ? `padding:${mg.sopra}mm ${mg.lati}mm ${mg.sotto}mm;min-height:297mm;position:relative;` : ''}}
-  .testa{${linea ? 'padding-bottom:3.5mm;border-bottom:1pt solid #9aa5b1;' : ''}margin-bottom:7mm}.luogo-data{margin:0;font-variant-numeric:lining-nums}.luogo-data.in-alto{margin:4mm 0 9mm}.luogo-data.in-basso{margin:10mm 0 0;break-inside:avoid;break-before:avoid}
+  .testa{${linea ? 'padding-bottom:3.5mm;border-bottom:1pt solid #9aa5b1;' : ''}margin-bottom:7mm}.luogo-data{margin:0;font-variant-numeric:lining-nums}.luogo-data.in-alto{margin:0 0 9mm;padding-top:4mm}.luogo-data.in-basso{margin:10mm 0 0;break-inside:avoid;break-before:avoid}
   .corpo{text-align:${CSS_ALLINEA[m.allineamento || 'sinistra']};${m.allineamento === 'giustificato' ? 'hyphens:auto;' : ''}${m.colonne === 2 ? 'column-count:2;column-gap:9mm;' : ''}}.corpo h1,.corpo h2,.corpo h3,.corpo h4{break-after:avoid}.corpo [data-colonne]{column-count:2;column-gap:9mm;margin:0 0 .55em}
   .corpo p{margin:0 0 .55em;orphans:3;widows:3}.corpo h1{font-size:${Math.max(18, pt + 7)}pt;margin:.6em 0 .35em}.corpo h2{font-size:${Math.max(13.5, pt + 3)}pt;margin:.9em 0 .3em}.corpo h3{font-size:${Math.max(12, pt + 1)}pt;margin:.8em 0 .3em}.corpo h4{font-size:${pt}pt;font-style:italic;margin:.7em 0 .25em}
   .corpo ul,.corpo ol{margin:0 0 .6em;padding-left:7mm}.corpo li{margin:0 0 .2em}mark{background:#fff3b0;color:inherit}
@@ -742,12 +742,13 @@ async function png(src: string | null | undefined, altezza: number | null, allin
 /** Struttura neutra che il processo principale trasforma in .docx, .odt, .rtf, .html, .md o .txt. */
 export async function documentoEsportabile(m: ModelloDocumento, c: Compilazione) {
   const v = c.valori
-  const righe = (r: RigaModello[]) => r.map((x) => ({ ...x, testo: compila(x.testo, v) })).filter((x) => x.testo.trim())
-  const larghezzaTesto = Math.round((210 - 2 * ({ ...MARGINI_PREDEFINITI, ...m.margini }).lati) * 96 / 25.4)
+  const righe = (r: RigaModello[]) => r.map((x) => ({ ...x, testo: compila(x.testo, v), font: x.font ? nomeFont(x.font, m) : undefined })).filter((x) => x.testo.trim())
+  // su due colonne un'immagine è larga al massimo quanto la colonna (9 mm di distanza tra le due), come nell'anteprima
+  const larghezza = (dueColonne: boolean) => { const mm = 210 - 2 * ({ ...MARGINI_PREDEFINITI, ...m.margini }).lati; return Math.round((dueColonne ? (mm - 9) / 2 : mm) * 96 / 25.4) }
   const corpoBlocchi = await Promise.all(corpoCompilato(m, c).map(async (b) => {
     const { m: _m, ...base } = b as Blocco & { m?: boolean }
     if (b.tipo === 'img') {
-      const im = await png(b.src, b.altezza || null, b.allineamento || 'centro', larghezzaTesto, b.larghezza)
+      const im = await png(b.src, b.altezza || null, b.allineamento || 'centro', larghezza(m.colonne === 2 || b.colonne === 2), b.larghezza)
       return im ? { tipo: 'img' as const, allineamento: im.allineamento as Allineamento, ...(b.colonne && { colonne: b.colonne }), runs: [], immagine: im } : null
     }
     const senzaSegni = (r: Run[]) => r.map(({ m: _x, ...y }) => y)
@@ -755,7 +756,7 @@ export async function documentoEsportabile(m: ModelloDocumento, c: Compilazione)
   }))
   const luogoData = testoLuogoData(m, c), pos = posizioneLuogoData(m)
   // luogo e data a tutta larghezza anche nei documenti a due colonne, staccati dall'intestazione come nell'anteprima
-  const ld = luogoData ? [{ tipo: 'p' as const, intero: true, allineamento: pos.allineamento, runs: [{ t: luogoData }], ...(pos.alto ? { spazioPrima: 12, spazioDopo: 24 } : { spazioPrima: 28 }) }] : []
+  const ld = luogoData ? [{ tipo: 'p' as const, intero: true, allineamento: pos.allineamento, runs: [{ t: luogoData }], ...(pos.alto ? { spazioPrima: 11.5, spazioDopo: 25.5 } : { spazioPrima: 28.5 }) }] : []
   const font = nomeFont(m.fontDocumento, m)
   return {
     titolo: compila(m.nome, v), font, numeriPagina: m.numeriPagina, intestazioneSoloPrima: !!m.intestazioneSoloPrima, lineaIntestazione: m.lineaIntestazione !== false, ...(m.margini && { margini: { ...MARGINI_PREDEFINITI, ...m.margini } }), ...(m.corpoPt && { corpoPt: m.corpoPt }), allineamento: m.allineamento || 'sinistra', colonne: m.colonne === 2 ? 2 : 1,

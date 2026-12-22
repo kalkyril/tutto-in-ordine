@@ -3,6 +3,7 @@
 import type { Anagrafica, PersonaPratica, Pratica, RuoloPersona } from '../types'
 
 import limiti from '../../electron/data/limiti.json'
+import { normalizzaRicerca } from './recapiti'
 
 export const MAX_ATTORI = limiti.attoriPerPratica
 export function idAttori(p: Partial<Pratica> | undefined, altre = leggiPersone(p) as { id: number | null }[]): Set<number> {
@@ -46,3 +47,13 @@ export const ruoliIn = (p: Pratica, contattoId: number): RuoloPersona[] => [
   ...(p.cliente_id === contattoId ? ['cliente' as const] : []), ...(p.controparte_id === contattoId ? ['controparte' as const] : []),
   ...leggiPersone(p).filter((x) => x.id === contattoId).map((x) => x.ruolo),
 ].filter((r, i, a) => a.indexOf(r) === i)
+
+/** 1.0.8: testo di ricerca (titolo, numero, numero di ruolo) delle pratiche collegate a ogni contatto, con qualsiasi ruolo. */
+export function testoPraticheContatti(pratiche: Pratica[]): Map<number, string> {
+  const out = new Map<number, string>()
+  for (const p of pratiche) {
+    const testo = normalizzaRicerca([p.titolo, p.numero, p.rg].filter(Boolean).join(' '))
+    for (const id of idAttori(p)) out.set(id, `${out.get(id) || ''} ${testo}`)
+  }
+  return out
+}

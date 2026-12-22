@@ -76,3 +76,8 @@ Il sandbox QuickJS di PDF.js, inutilizzato dall’app, è escluso dagli installe
 L’icona «Firma» (`build/icon.svg`) è disegnata direttamente in SVG ed è MIT; non incorpora icone di terzi. Marchi e nomi di altri prodotti appartengono ai rispettivi titolari; non è dichiarata un’affiliazione con Apple, servizi di calendario o calcolatori esterni.
 
 Le tabelle normative sono ricostruite dagli allegati ufficiali: provenienza e limiti in `electron/data/FONTI-PARAMETRI.md`. Codice, pagine, risposte, testi e layout del sito privato delle versioni precedenti non sono concessi dalla licenza del progetto. L’importatore legge dati riconoscibili dai file scelti dall’utente e genera un modello autonomo.
+
+
+## Archivio dei luoghi di nascita
+
+Per calcolare il codice fiscale TIO comprende una selezione delle tabelle 2 (Stati esteri) e 3 (archivio storico dei comuni) del Ministero dell’Interno, ANPR, acquisite il 9 dicembre 2026. Per ciascuna denominazione sono conservati il codice catastale, la provincia e le date di validità. [Tabelle di decodifica ANPR](https://www.anagrafenazionale.interno.it/area-tecnica/tabelle-di-decodifica/).

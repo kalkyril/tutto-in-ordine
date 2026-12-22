@@ -1,0 +1,18 @@
+TRIBUNALE ORDINARIO DI REGGIO EMILIA
+Sezione Seconda Civile – Giudice Dott.ssa {{FULLNAME|Francesca Malagoli}}
+ATTO DI CITAZIONE IN APPELLO
+Nell'interesse della Sig.ra {{FULLNAME|Elena Bertolani}}, nata a {{CITY|Scandiano}} ({{PROVINCE|RE}}) il {{DATE|14/02/1978}}, C.F. {{CF|BRTLNE78B54I496K}}, residente in {{CITY|Reggio Emilia}}, {{STREET|Via Emilia San Pietro n. 27}}, rappresentata e difesa dall'Avv. {{FULLNAME|Luca Montanari}} del Foro di Modena.
+Parte Attrice conviene in giudizio la società {{ORG|Costruzioni Gualtieri S.r.l.}}, in persona del Legale Rappresentante pro tempore.
+Premesso che
+Con contratto di locazione del {{DATE|10 marzo 2021}} della durata di 4 anni, rinnovabile per altri quattro, Parte Attrice concedeva in godimento un appartamento di 100 mq al Primo Piano, dotato di 2 posti auto da 12 mq.
+In Primo Grado il Giudice di Pace rigettava la domanda. In Secondo Grado la Corte d'Appello di Bologna confermava.
+Ai sensi della legge 9 dicembre 1998, n. 431 e del D.Lgs. 28 del 4 marzo 2010, nonché del D.P.R. 115/2002, art. 1571 Codice Civile.
+Si veda Cass. civ., Sez. III, sentenza n. 12345/2019 del 9 maggio 2019 e Cass. Sez. Un. n. 9479/2023.
+Il Consulente Tecnico d'Ufficio Ing. {{FULLNAME|Marco Dell'Orto}} ha stimato il danno in {{AMOUNT|Euro 12.500,00}} oltre IVA. Il canone è di {{AMOUNT|12500 Euro}} annui.
+Il {{ORG|Condominio Villa Adriana}} ha deliberato nell'Assemblea Ordinaria del {{DATE|3 aprile 2022}}.
+La Procura della Repubblica ha chiesto la condanna alla pena di anni 3 di reclusione. L'imputato, {{AGE|di anni 45}}, è incensurato.
+Santa Maria Nuova è l'ospedale di riferimento; il Natale Cristiano è festa. Diritto Romano, Domanda Riconvenzionale, Fase Istruttoria, Spese Generali.
+La Regione Emilia Romagna e il Ministero della Giustizia. Il Codice Deontologico Forense. Rosa Bianca, Stella Polare. Via PEC si comunica.
+Il teste Escusso ha dichiarato. Il Giudice Tutelare ha autorizzato. L'Amministratore Unico {{FULLNAME|Bertolani}} firmava. In data {{DATE|5 marzo}} si teneva udienza.
+Distinti Saluti. {{CITY|Reggio Emilia}}, lì {{DATE|12 maggio 2024}}
+Avv. {{FULLNAME|Luca Montanari}}

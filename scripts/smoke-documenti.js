@@ -48,8 +48,8 @@ function attach({ getWindow, db }) {
       // ---- cartella della pratica ----
       process.env.MNGMNT_TEST_CARTELLA = dir
       await clickText('button', 'Scegli cartella'); await sleep(800)
-      const cartellaOk = await require('./lib/attesa').attendi(async () => db.get('pratiche', p.id).cartella === dir && /Cartella della pratica/.test(await text()), { tempo: 5000 })
-      check('cartella della pratica impostata e mostrata', cartellaOk, JSON.stringify({ salvata: db.get('pratiche', p.id).cartella, attesa: dir, testo: /Cartella della pratica/.test(await text()) }))
+      const cartellaOk = await require('./lib/attesa').attendi(async () => db.get('pratiche', p.id).cartella === dir && !!(await js(`document.querySelector('.doc-percorso-pratica')?.textContent`)), { tempo: 5000 })
+      check('cartella della pratica impostata e mostrata', cartellaOk, JSON.stringify({ salvata: db.get('pratiche', p.id).cartella, attesa: dir, testo: await js(`document.querySelector('.doc-percorso-pratica')?.textContent`) }))
       process.env.MNGMNT_TEST_COLLEGA = f3; await clickText('button', 'Collega file'); await sleep(700)
       check('i nuovi file ricordano la posizione relativa alla cartella della pratica', db.list('documenti', { pratica_id: p.id }).find((d) => /Foto/.test(d.nome))?.rel === path.join('Prove', 'Foto.jpg'))
       await shot('docs-1-collegati')

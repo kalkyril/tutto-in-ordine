@@ -3,18 +3,13 @@ import { AlertTriangle, ChevronRight, Cloud, File as FileIcon, Folder, FilePlus2
 import { api, type RapportoCliens, type SezioneDocumento } from '../../api'
 import { useData } from '../../store'
 import { useNav } from '../../nav'
-import { Btn, Empty, Field, Input, Modal, Pill, useAction, useFeedback } from '../ui'
+import { Btn, Empty, Field, Informazioni, Input, Modal, Pill, useAction, useFeedback } from '../ui'
 import { SincronizzaDocumentiModal } from '../SincronizzaDocumenti'
 import { NuovoDaModelloModal } from '../CreaDocumento'
 import { fmtBytes } from '../../lib/format'
 import { fmtDate } from '../../lib/dates'
 import type { Documento } from '../../types'
 import { contenutoCartella, fileSulDisco, posizioneNelleRadici, sottocartella } from '../../lib/cartelle'
-
-/** Formati con l'anteprima: visore di Chromium per PDF e immagini, anteprima del contenuto per gli altri. */
-const ANTEPRIMA = /\.(pdf|png|jpe?g|webp|bmp|gif|docx|docm|xlsx|xlsm|pptx|odt|ods|odp|txt|log|md|markdown|csv|tsv|json|xml|html?|rtf|eml)$/i
-/** In più sul Mac, con Quick Look: Office meno recente, Pages, Numbers, Keynote, altre immagini, audio e video. */
-const ANTEPRIMA_MAC = /\.(doc|xls|ppt|pages|numbers|key|heic|tiff?|svg|mp3|m4a|mp4|mov)$/i
 
 type Stato = 'ok' | 'mancante' | 'copia'
 const cartellaDi = (p?: string | null) => (p ? p.replace(/[\\/][^\\/]*$/, '') : '')
@@ -95,9 +90,6 @@ export function DocumentiTab({ praticaId, docs }: { praticaId: number; docs: Doc
   }
   const conCliens = !!pratica?.cartella_cliens || Object.values(sezioni).some((x) => x !== 'locale')
   const cartella = async () => { const r = await run(() => api.cartellaPratica(praticaId)); if (r) { aggiorna(); if (r.aggiornati) return } }
-  // 1.0.7: anteprima di PDF, immagini, Word, Excel, PowerPoint, OpenDocument, testo, Markdown, CSV…; sul Mac con
-  // Quick Look anche i formati di Office meno recenti e quelli di Apple
-  const conAnteprima = (f: string) => ANTEPRIMA.test(f) || (navigator.platform.startsWith('Mac') && ANTEPRIMA_MAC.test(f))
   const riga = (d: Documento) => {
     const st = stato[d.id]
     const formato = d.percorso || d.file || d.nome
@@ -105,7 +97,8 @@ export function DocumentiTab({ praticaId, docs }: { praticaId: number; docs: Doc
     return (
       <div key={d.id} className={`plain-row static ${st === 'mancante' ? 'doc-mancante' : ''}`}>
         <FileIcon size={18} />
-        {conAnteprima(formato) && <Btn size="sm" disabled={st === 'mancante'} onClick={() => run(() => api.anteprimaDocumento(d.id))} aria-label={`Anteprima di ${d.nome}`}>Anteprima</Btn>}
+        {/* 1.0.8: per ogni tipo di file; se il contenuto non si può mostrare, un messaggio lo dice */}
+        <Btn size="sm" disabled={st === 'mancante'} onClick={() => run(() => api.anteprimaDocumento(d.id))} aria-label={`Anteprima di ${d.nome}`}>Anteprima</Btn>
         <span className="grow doc-nome"><button className="link-btn left" onClick={() => run(() => api.openDocumento(d.id))}>{d.nome}</button>
           {d.percorso && (() => {
             // dentro la cartella della pratica il percorso è già quello aperto: si scrive solo con «Tutti i file insieme» (la sottocartella)
@@ -137,14 +130,14 @@ export function DocumentiTab({ praticaId, docs }: { praticaId: number; docs: Doc
       <div className="doc-cartella">
         <FolderInput size={15} aria-hidden />
         {pratica?.cartella
-          ? <><span className="grow"><b>Cartella della pratica:</b> <span className="muted" title={pratica.cartella}>{breve(pratica.cartella)}</span></span><Btn size="sm" variant="ghost" onClick={() => run(() => api.apriCartellaPratica(praticaId))}>Apri</Btn><Btn size="sm" variant="ghost" onClick={cartella}>Cambia…</Btn></>
-          : <><span className="grow muted">Nessuna cartella impostata: indica dove tieni i file di questa pratica, così li ritrovi anche se la sposti.</span><Btn size="sm" onClick={cartella}>Scegli cartella…</Btn><Btn size="sm" variant="ghost" onClick={() => run(() => api.collegaCartella(praticaId))} title="Collega tutti i file di una cartella">Collega una cartella…</Btn></>}
+          ? <><span className="grow doc-percorso-pratica" title={pratica.cartella}>{breve(pratica.cartella)}</span><Btn size="sm" variant="ghost" onClick={() => run(() => api.apriCartellaPratica(praticaId))}>Apri</Btn><Btn size="sm" variant="ghost" onClick={cartella}>Cambia…</Btn></>
+          : <><span className="grow muted">Nessuna cartella impostata <Informazioni etichetta="Informazioni sulla cartella">Indica dove tieni i file di questa pratica, così li ritrovi anche se la sposti.</Informazioni></span><Btn size="sm" onClick={cartella}>Scegli cartella…</Btn><Btn size="sm" variant="ghost" onClick={() => run(() => api.collegaCartella(praticaId))} title="Collega tutti i file di una cartella">Collega una cartella…</Btn></>}
       </div>
       <div className="doc-cartella">
         <Cloud size={15} aria-hidden />
         {pratica?.cartella_cliens
           ? <><span className="grow"><b>Cartella del provider:</b> <span className="muted" title={pratica.cartella_cliens}>{breve(pratica.cartella_cliens)}</span></span><Btn size="sm" variant="ghost" onClick={() => run(() => api.cliensApri(praticaId))}>Apri</Btn><Btn size="sm" variant="ghost" onClick={cartellaCliens}>Cambia…</Btn><Btn size="sm" variant="ghost" onClick={scollegaCliens} aria-label="Scollega la cartella del provider" title="Scollega la cartella del provider"><Unlink size={14} /></Btn></>
-          : <><span className="grow muted">Provider documenti (gestionale o cloud): la cartella in cui ne scarichi i file, mostrati insieme a quelli del computer senza doppioni.</span><Btn size="sm" onClick={cartellaCliens}>Collega cartella del provider…</Btn></>}
+          : <><span className="grow muted">Provider esterno <Informazioni etichetta="Informazioni sul provider esterno">Il gestionale o il servizio cloud da cui scarichi i documenti: collega la cartella in cui li salvi e i suoi file compaiono insieme a quelli del computer, senza doppioni.</Informazioni></span><Btn size="sm" onClick={cartellaCliens} title="Collega la cartella in cui scarichi i file del provider esterno">Collega cartella</Btn></>}
       </div>
       {mancanti.length > 0 && (
         <div className="doc-avviso" role="alert"><AlertTriangle size={16} aria-hidden /><span className="grow"><b>{mancanti.length === 1 ? '1 file non si trova più' : `${mancanti.length} file non si trovano più`}</b> dove erano: sono stati spostati o rinominati?</span><Btn size="sm" variant="primary" onClick={() => setSync(true)}>Sincronizza</Btn></div>

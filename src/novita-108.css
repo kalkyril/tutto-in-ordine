@@ -1,0 +1,60 @@
+/* 1.0.8: «i» con approfondimento, viste dell'anagrafica, elenco delle voci di Anonimizza, testi delle Impostazioni a tutta larghezza */
+.info-aiuto { position: relative; display: inline-flex; vertical-align: middle; }
+.info-icona { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: help; }
+.info-icona:hover, .info-icona:focus-visible { color: var(--accent); }
+.info-icona svg { color: inherit !important; }
+/* il riquadro parte subito sotto l'icona, senza spazio vuoto in mezzo: il cursore può passarci sopra */
+.info-box { position: absolute; top: 100%; left: -12px; z-index: 30; width: max-content; max-width: min(320px, 60vw); padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); font-size: var(--fs-sm); font-weight: 400; line-height: 1.5; white-space: normal; text-align: left; }
+.doc-percorso-pratica { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* CAP stretto, città larga, provincia stretta; «Genere» grande quanto le sue scelte e sulla stessa riga */
+.riga-luogo { grid-column: 1 / -1; display: grid; grid-template-columns: 84px minmax(0, 1fr) 84px; gap: 14px; }
+.riga-genere { grid-column: 1 / -1; }
+.riga-genere > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
+.riga-genere-nome { font-size: var(--fs-md); font-weight: 550; color: var(--text); }
+
+/* viste dell'anagrafica */
+.contatto-scheda .avatar { flex: none; }
+.contatto-scheda .pcard-top { margin: 0; gap: 10px; justify-content: flex-start; }
+.contatto-scheda h2 { min-width: 0; overflow-wrap: anywhere; }
+.contatto-scheda p { margin: 0; overflow-wrap: anywhere; }
+.elenco-contatti { table-layout: fixed; }
+.elenco-contatti td { overflow-wrap: anywhere; }
+.elenco-contatti .col-ruolo { width: 13%; }
+.elenco-contatti .col-citta { width: 15%; }
+.elenco-contatti .col-telefono { width: 16%; }
+.elenco-contatti .col-email { width: 24%; }
+.elenco-contatti .col-pratiche { width: 90px; }
+.kanban .kcard.contatto { cursor: pointer; }
+.kcard.contatto b, .kcard.contatto span { overflow-wrap: anywhere; }
+
+/* Impostazioni: spiegazioni e descrizioni usano tutta la larghezza del gruppo */
+.settings-help > div, .settings-row-description { max-width: none; }
+
+/* Anonimizza: elenco delle voci trovate */
+.anon-griglia { grid-template-columns: minmax(0, 1fr) 370px; }
+.anon-voci-barra { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.anon-voci-barra .search-box { flex: 1; min-width: 0; }
+.anon-voci-barra .search-box input { width: 100%; min-width: 0; }
+.anon-voci-elenco { max-height: 46vh; overflow: auto; margin: 0 -6px; padding: 0 6px; overscroll-behavior: contain; }
+.anon-gruppo + .anon-gruppo { border-top: 1px solid var(--border); }
+.anon-gruppo-testa, .anon-gruppo li { display: flex; align-items: flex-start; gap: 8px; }
+.anon-gruppo input[type="checkbox"] { flex: none; margin: 8px 0 0; }
+.anon-gruppo button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 5px 4px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; font-size: var(--fs-sm); line-height: 1.4; text-align: left; cursor: pointer; }
+.anon-gruppo button:hover:not(:disabled) { background: var(--surface-2); }
+.anon-gruppo button:disabled { cursor: default; }
+.anon-gruppo-testa button { font-weight: 600; }
+.anon-gruppo em { font-style: normal; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--fs-xs); }
+.anon-gruppo-testa svg { flex: none; color: var(--muted); transition: transform .15s; }
+.anon-gruppo-testa svg.aperta { transform: rotate(90deg); }
+.anon-gruppo ul { list-style: none; margin: 0 0 6px; padding: 0 0 0 22px; }
+.anon-gruppo li button { overflow-wrap: anywhere; }
+.anon-gruppo li small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+.anon-gruppo li.in-chiaro button { color: var(--muted); }
+.pii.trovato { outline: 2px solid var(--f); outline-offset: 1px; }
+.anon-pop-tag { display: flex; align-items: center; gap: 8px; }
+.anon-pratica-categorie { margin-top: 10px; }
+.anon-pratica-categorie summary { cursor: pointer; }
+.anon-pratica-categorie > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 14px; margin-top: 8px; }
+@media (max-width: 1050px) { .anon-griglia { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .anon-gruppo-testa svg { transition: none; } }

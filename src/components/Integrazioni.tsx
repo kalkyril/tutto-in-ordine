@@ -198,7 +198,7 @@ function CartellaCliens() {
   const trovate = abb?.abbinamenti.filter((a) => a.pratica).length ?? 0
   return <div className="import-card">
     <Cloud size={22} className="import-ico" />
-    <h3>Provider documenti</h3>
+    <h3>Provider esterno</h3>
     <p className="muted small">La cartella in cui scarichi i documenti dal tuo gestionale o dal cloud, con una sottocartella per pratica: TIO abbina ogni sottocartella alla sua pratica e mostra insieme quei file e quelli del computer, senza doppioni. Legge soltanto.</p>
     {settings.cartella_cliens && <p className="small"><b>Cartella:</b> <span className="muted" title={settings.cartella_cliens}>{settings.cartella_cliens}</span></p>}
     <div className="row wrap">

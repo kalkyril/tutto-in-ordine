@@ -10,6 +10,7 @@
 // di clienti e controparti dell'archivio, le formule degli atti italiani («nato a… il…», «residente in…»,
 // titoli come Avv. o Sig.ra), i nomi propri più diffusi e la propagazione di ogni nome trovato a tutte le
 // sue occorrenze, anche col solo cognome.
+import { eLuogo } from './comuni'
 
 export type Tag =
   | 'FULLNAME' | 'ORG' | 'CF' | 'PIVA' | 'IBAN' | 'CREDITCARDNUMBER' | 'EMAIL' | 'TELEPHONENUM'
@@ -57,6 +58,8 @@ const segnaposto = (tag: Tag, n: number) => `[${SEGNAPOSTO[tag]}_${n}]`
 export interface Entita { tag: Tag; start: number; end: number; score: number; validata: boolean; fonte: Fonte; chiave?: string }
 export interface Segmento { t: string; tag?: Tag; ph?: string; fonte?: Fonte; validata?: boolean; chiave?: string }
 export interface Voce { testo: string; tag: Tag }
+/** 1.0.8: un dato trovato (una persona, un codice, una data…) con tutte le forme in cui compare: è la riga dell'elenco da scegliere. */
+export interface VoceTrovata { chiave: string; tag: Tag; testo: string; forme: string[]; n: number; fonte: Fonte; attiva: boolean; ph?: string }
 export interface Risultato {
   segmenti: Segmento[]
   testo: string
@@ -64,6 +67,8 @@ export interface Risultato {
   conteggi: Partial<Record<Tag, number>>
   entita: number
   uniche: number
+  /** tutti i dati trovati, anche quelli lasciati in chiaro, nell'ordine del testo */
+  voci: VoceTrovata[]
 }
 export interface Opzioni {
   esclusi?: Iterable<Tag>
@@ -73,6 +78,8 @@ export interface Opzioni {
   manuali?: Voce[]
   /** valori che l'utente ha deciso di lasciare in chiaro (confronto senza maiuscole e spazi) */
   ignorati?: Iterable<string>
+  /** come `ignorati`, ma per voce intera (`VoceTrovata.chiave`): la persona resta in chiaro in ogni forma in cui compare */
+  chiaviIgnorate?: Iterable<string>
   /** false: anonimizzazione definitiva, senza dizionario di ripristino */
   reversibile?: boolean
 }
@@ -139,6 +146,12 @@ function telefonoOk(s: string): boolean {
   const cifre = s.replace(/^\s*(?:\+|00)39/, '').replace(/\D/g, '')
   return cifre.length >= 8 && cifre.length <= 11
 }
+/** «AB 123 CD» sì, «di 100 mq» e «da 120 kg» no: con gli spazi servono le maiuscole, e le targhe non usano I, O, Q, U. */
+function targaOk(s: string): boolean {
+  const l = s.replace(/[^A-Za-z]/g, '')
+  if (/[ioqu]/i.test(l) || (/[\s-]/.test(s) && l !== l.toUpperCase())) return false
+  return !(/^(?:DA|HA|LE|ED|AD)/i.test(l) && /(?:KG|KM|CM|MM|ML|GB|MB|HA)$/i.test(l))
+}
 // [tag, regex, validatore, strict]: strict scarta il candidato se il checksum fallisce
 const RILEVATORI: [Tag, RegExp, Validatore, boolean][] = [
   ['EMAIL', /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, null, true],
@@ -165,7 +178,7 @@ const RILEVATORI: [Tag, RegExp, Validatore, boolean][] = [
   // somma scritta senza valuta dopo la parola che la annuncia: «importo di 2.340,50»
   ['AMOUNT', /(?<![\p{L}])(?:importo|somma|prezzo|corrispettivo|canone|compenso|saldo|acconto|totale|caparra|risarcimento)(?:\s+[\p{L}]+){0,3}?\s+(?:di|pari\s+a[d]?|:)\s*\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)/giu, null, true],
   ['AMOUNT', /(?:€|EUR\b|euro\b)\s?\d{1,3}(?:[.\s]\d{3})*(?:,\d{2})?|\d{1,3}(?:\.\d{3})*,\d{2}\s?(?:€|EUR\b|euro\b)/gi, null, true],
-  ['TARGA', /\b[A-Za-z]{2}[\s-]?\d{3}[\s-]?[A-Za-z]{2}\b/g, null, true],
+  ['TARGA', /\b[A-Za-z]{2}[\s-]?\d{3}[\s-]?[A-Za-z]{2}\b/g, targaOk, true],
   // targhe di vecchio tipo e di moto, riconoscibili dalla parola che le introduce; numero di telaio (17 caratteri)
   ['TARGA', /(?<![\p{L}])(?:targa(?:t[oaie])?|tg\.)\s*:?\s*[A-Z]{2}[\s-]?[A-Z0-9]?\d{4,6}\b|(?<![\p{L}])(?:motociclo|ciclomotore|motoveicolo|scooter)(?:\s+targat[oa])?\s+[A-Z]{2}[\s-]?\d{5}\b/giu, null, true],
   ['TARGA', /(?<![\p{L}])(?:telaio|VIN)\s*(?:n\.?\s*)?:?\s*[A-HJ-NPR-Z0-9]{17}\b/giu, null, true],
@@ -280,7 +293,16 @@ const NON_NOMI = new Set(('Il La Lo Le Gli I Un Una Uno Con Per Del Della Dei De
   + 'Avv Avvocato Dott Dottor Dottoressa Sig Signor Signora Sigra Ing Arch Geom Rag Prof Notaio Studio Legale Società Srl Spa Snc Sas Ditta '
   + 'Foro Ordine Collegio Camera Sezione Cancelleria Ricorrente Resistente Attore Attrice Convenuto Convenuta Parte Parti Cliente Controparte Sottoscritto Sottoscritta Imputato Imputata Teste Testimone '
   + 'Nome Cognome Nominativo Generalità Indirizzo Residenza Domicilio Telefono Cellulare Professione Qualifica Sesso Cittadinanza Nazionalità Firmatario Delegante Delegato '
+  + 'Presidente Relatore Istruttore Tutelare Monocratico Collegiale Onorario Escusso Unico Unica Generale Generali Speciale Ordinario Ordinaria Straordinaria Straordinario Tecnico Tecnica Legali Giudiziario Giudiziale Stragiudiziale '
+  + 'Domanda Istanza Eccezione Riconvenzionale Istruttoria Istruttorio Fase Conclusioni Motivi Motivo Fatto Diritto Merito Rito Grado Procedimento Processo Esecuzione Esecutivo Pignoramento Precetto Appellante Appellato Appellata Opponente Opposto Opposta Reclamante Creditore Debitore Locatore Locatrice Conduttore Conduttrice Venditore Venditrice Acquirente Committente Appaltatore Amministratore Amministratrice Assemblea Condominiale Condomino Condomini Rappresentante Legge Decreto Regolamento Codici Deontologico Forense '
+  + 'Dichiarazione Certificato Visura Camerale Modello Stato Famiglia Documento Documenti Relazione Perizia Consulenza Consulente Assicurazione Assicurazioni Polizza Danno Danni Risarcimento Richiesta Risposta Accertare Dichiarare Condannare Rigettare Accogliere Responsabilità Inadempimento Risoluzione Rescissione Registro Imprese Catasto Livello Permessi Retribuiti Lavoro Collettivo Nazionale Regionale Provinciale Comunale Europea Europeo Unione Parlamento Governo Direttore Direzione Dirigente Responsabile Segretario Segreteria Protocollo '
+  + 'Buon Buona Buone Buongiorno Buonasera Distinti Cordiali Saluti Fede Egr Preg Pregiatissimo Pregiatissima Stimato Stimata Ringrazio Confermo Allego Invio Ricevuta Bonifico Bancario Bancaria Corrente Conto Rata Rate Mutuo Numero Verde Numeri Posta Certificata Suo Sua Suoi Sue Vostro Vostra Nostro Nostra Questo Questa Quello Quella Prima Seconda Terza Terzo Quarto Quinto Ultimo Ultima Nuovo Nuova Nuovi Tutti Tutte Ogni Altro Altra Come Dove Quando Quindi Inoltre Pertanto Infine Anche Non Si Ci Vi Mi Su Tra Fra Sono Era Ha Hanno '
+  + 'Google Microsoft Apple Facebook Instagram Whatsapp WhatsApp Skype Zoom Word Excel Teams Drive '
   + 'Totale Importo Compenso Spese Onorari Netto Saldo Acconto Nota Note Articolo Art Legge Codice Civile Penale Dlgs DPR Gazzetta Ufficiale Italia Italiana').split(' '))
+/** Parole comuni che seguono un nome proprio che è anche una parola comune: «Primo Piano», «Rosa Bianca», «Stella Polare». */
+const NOMI_AMBIGUI = new Set('Primo Secondo Santo Natale Romano Rosa Viola Stella Alba Celeste Gloria Grazia Vera Regina Palma Candida Felice Fedele Gemma Aurora Vittoria Marina Franca Norma Bianca Flora Iris Domenica'.split(' '))
+const DOPO_AMBIGUI = new Set(('Piano Comma Capoverso Punto Lotto Semestre Trimestre Soccorso Periodo Anno Turno Tempo Classe Quadro Capitolo Paragrafo Bianca Rossa Polare Alpina Cristiano Cristiana Impero Regia '
+  + 'Canina Antico Marea Chiaro Scuro Militare Giudiziaria Giuridica Privata Pubblica Costituzionale Transitoria').split(' '))
 const parolaNome = (w: string) => !NON_NOMI.has(w.replace(/['’.]/g, '')) && !NON_NOMI.has(w.charAt(0) + w.slice(1).toLowerCase())
 
 // i nomi propri più diffusi in Italia (ISTAT): un nome seguito da una parola maiuscola è quasi sempre una persona
@@ -297,7 +319,14 @@ const NOMI_PROPRI = new Set(('Mario Giuseppe Giovanni Antonio Luigi Francesco An
   + 'Adele Agnese Alba Alessia Amalia Angelica Annalisa Antonella Assunta Benedetta Bruna Carolina Cecilia Claudia Clara Debora Denise Diana Donatella '
   + 'Eleonora Enrica Ester Eva Fiorella Flavia Gemma Gianna Gloria Grazia Ines Ivana Jessica Letizia Liliana Linda Lucrezia Maddalena Marina Marisa '
   + 'Ezio Ottavio Ottavia Adriano Adriana Alberto Alfonso Amedeo Amerigo Annibale Antonino Aurelio Bartolomeo Benedetto Bernardo Camillo Carmelo Celestino Ciro Clemente Costantino Damiano Danilo Dino Domenica Donato Duilio Egidio Elio Eligio Elvio Emiliano Ennio Eraldo Ermanno Eugenio Ezequiele Fedele Felice Ferdinando Ferruccio Filiberto Fiorenzo Franco Fulvio Gerardo Germano Giacinto Gianmarco Gianpaolo Giampiero Gigi Gilberto Giordano Giosuè Girolamo Giuliano Giulio Graziano Guglielmo Igor Italo Leandro Lelio Leone Leopoldo Livio Loris Luciano Ludovico Manfredi Marcello Mariano Martino Mattia Mirco Moreno Natale Nazzareno Nevio Nino Olindo Oreste Orlando Ottaviano Palmiro Patrizio Pio Primo Quirino Raimondo Remo Riccardo Rinaldo Roberto Rodolfo Rolando Romeo Romolo Rubens Sabatino Santo Sebastiano Secondo Settimio Silvano Siro Stelio Taddeo Teodoro Tito Tullio Ubaldo Uberto Ulisse Valter Vasco Venanzio Vinicio Virgilio Zeno Ada Agata Agostina Albina Alda Alessia Alma Amelia Angiola Annamaria Annunziata Antonia Arabella Aurelia Bettina Brigida Camelia Candida Carlotta Carmen Catia Celeste Clelia Clotilde Concetta Cinzia Costanza Dalila Delia Desirée Dina Dora Edda Elda Elisa Elvira Emilia Enza Ermelinda Ersilia Eugenia Fabiola Fernanda Filomena Fiorenza Flora Fortunata Fulvia Gabriela Gaia Gelsomina Giacomina Gilda Gina Giuliana Giulietta Graziella Iolanda Isabella Ida Immacolata Ines Iris Isa Lea Leila Lia Licia Lidia Lina Livia Loredana Lucia Luciana Lucilla Luigia Maila Mara Marcella Mariangela Marianna Mariagrazia Mariarosa Marilena Marina Matilde Melissa Milena Mina Mirta Nadia Natalia Natalina Nerina Nives Norma Olga Olimpia Ombretta Orietta Ottavia Palma Pia Pierina Priscilla Regina Rina Romina Rosalba Rosaria Rosella Rosetta Rosina Sabina Samanta Samantha Santina Selene Sibilla Silvana Simonetta Sveva Teodora Tina Tiziana Ursula Valeria Vanda Vania Velia Vincenza Viviana Zaira Zita '
-  + 'Mirella Miriam Nicoletta Ornella Pamela Piera Rachele Renata Rossana Rossella Sandra Sonia Stella Susanna Tania Vanessa Vera Virginia Wanda Ilenia Lara Paolo').split(' '))
+  + 'Mirella Miriam Nicoletta Ornella Pamela Piera Rachele Renata Rossana Rossella Sandra Sonia Stella Susanna Tania Vanessa Vera Virginia Wanda Ilenia Lara Paolo '
+  // nomi stranieri frequenti tra chi vive in Italia
+  + 'Battista Giambattista Ahmed Ahmad Mohamed Mohammed Muhammad Mahmoud Mustafa Ali Hassan Hussein Ibrahim Karim Khalid Omar Youssef Yusuf Abdel Abdul Said Rachid Samir Tarek Hamid Amine Bilal Fatima Aisha Khadija Amina Layla Leyla Nadia Zineb Samira Naima Malika Yasmine Meriem '
+  + 'Ion Ioan Vasile Gheorghe Florin Mihai Marius Adrian Bogdan Catalin Constantin Cosmin Dragos Dumitru Nicolae Radu Razvan Sorin Stefan Viorel Ionela Mihaela Mirela Simona Andreea Alina Elisabeta Florentina Georgeta Ioana Liliana Loredana Raluca Roxana '
+  + 'Arben Artan Besnik Dritan Ermal Gentian Ilir Klodian Agron Blerina Elona Entela Mimoza Olena Oksana Oleksandr Volodymyr Iryna Natalia Svetlana Tetiana Ludmila Halyna Ivanna Sergiu Dmitri Igor Vladimir Olga Tatiana Ekaterina Aleksandra Agnieszka Katarzyna Malgorzata Krzysztof Piotr Tomasz Pawel '
+  + 'Carlos Juan Jose José Luis Miguel Jorge Javier Pedro Pablo Diego Fernando Rafael Joao João Paulo Thiago Ana Carmen Isabel Juana Luz Rosario Singh Kaur Gurpreet Harpreet Rajesh Sanjay Priya Chen Wang Zhang Mamadou Moussa Ousmane Abdou Cheikh Fatou Aminata Blessing Emmanuel Samuel Joseph John James Michael David Peter Thomas Robert Richard William Charles George Kevin Brian Jennifer Elizabeth Sarah Emily Anne Marie Pierre Jean Jacques Michel François Hans Klaus Jürgen Wolfgang Heinz').split(' '))
+const inMaiuscolo = (w: string) => w.charAt(0) + w.slice(1).toLowerCase()
+const eNomeProprio = (w: string) => NOMI_PROPRI.has(inMaiuscolo(w))
 
 // titoli e ruoli che precedono un nome di persona
 const TITOLO = String.raw`(?:sig(?:\.|nor|nora|\.ra|\.na)?|sigg\.|dott(?:\.|or|ore|oressa|\.ssa)?|dr\.?|avv(?:\.|\.to|ocato|ocatessa|ocata)?|ing(?:\.|egnere)?|arch(?:\.|itetto)?|geom(?:\.|etra)?|rag(?:\.|ioniere)?|prof(?:\.|essore|essoressa|\.ssa)?|p\.\s?i\.|per\.\s?ind\.|notaio|on\.|giudice|g\.i\.|g\.o\.p\.|consigliere|ctu|c\.t\.u\.|teste|testimone|perito|il\s+sottoscritto|la\s+sottoscritta|io\s+sottoscritt[oa]|sottoscritt[oa])`
@@ -314,7 +343,7 @@ const RE_INIZIALI_PRIMA = new RegExp(String.raw`(?<![\p{L}])(?:minore|minori|fig
 const RE_COGNOME_NOME = new RegExp(String.raw`(?<![\p{L}])(${PAROLA}),${SP}(${PAROLA})(?![\p{L}])`, 'gu')
 // «Mario Rossi, nato a», «ROSSI MARIO (C.F. …», «Rossi Mario, residente in»
 const RE_PRIMA_DI = new RegExp(String.raw`(${NOME})(?=\s*,?\s*(?:\(?\s*(?:c\.?\s?f\.?|cod(?:ice|\.)\s+fisc(?:ale|\.)?)|nat[oa](?:\/[ao])?\s+(?:a|il|in)\b|resident[ei]\b|domiciliat[oa]\b|c\.f\.))`, 'gu')
-const RE_LUOGO = new RegExp(String.raw`\b(?:nat[oa](?:\/[ao])?|resident[ei]|domiciliat[oa]|elettivamente\s+domiciliat[oa]|con\s+sede(?:\s+legale)?|sit[oa]|ubicat[oa])\s+(?:a|in|ad)\s+((?:[${MAIUSC}][${MINUSC}'’]+|[${MAIUSC}]{2,})(?:(?:${SP}|-)(?:sul|sulla|di|del|della|in|al|San|Santa|S\.|[${MAIUSC}][${MINUSC}'’]+|[${MAIUSC}]{2,})){0,3})(?:\s*\(([A-Z]{2})\))?`, 'gu')
+const RE_LUOGO = new RegExp(String.raw`\b(?:[nN]at[oa](?:\/[ao])?|NAT[OA]|[rR]esident[ei]|RESIDENTE|[dD]omiciliat[oa]|DOMICILIAT[OA]|[eE]lettivamente\s+domiciliat[oa]|[aA]bita(?:no|nte|nti)?|[vV]iv(?:e|ono)|[cC]on\s+sede(?:\s+legale)?|[sS]it[oa]|[uU]bicat[oa])\s+(?:a|in|ad|A|IN|AD)\s+((?:[${MAIUSC}][${MINUSC}'’]+|[${MAIUSC}]{2,})(?:(?:${SP}|-)(?:sul|sulla|di|del|della|in|al|San|Santa|S\.|[${MAIUSC}][${MINUSC}'’]+|[${MAIUSC}]{2,})){0,3})(?:\s*\(([A-Z]{2})\))?`, 'gu')
 const RE_CAP_CITTA = new RegExp(String.raw`(?<!\d)(\d{5})\s*[-–]?\s*((?:[${MAIUSC}][${MINUSC}'’]+|[${MAIUSC}]{2,})(?:(?:${SP}|-)(?:sul|sulla|di|del|della|San|Santa|[${MAIUSC}][${MINUSC}'’]+|[${MAIUSC}]{2,})){0,3})(?:\s*\(([A-Z]{2})\))?`, 'gu')
 // tipo di strada, nome (fino a 6 parole) e civico: si preferisce la lettura che arriva fino al numero («via Emilia Est 220»,
 // non solo «via Emilia»); senza numero, il nome più breve
@@ -345,6 +374,28 @@ const RE_LUOGO_FATTO = new RegExp(String.raw`(?<![\p{L}])(?:decedut[oa]|mort[oa]
 // luogo di un bene: «la casa di Fiorano Modenese», «il terreno a Carpi», «il cantiere di Sassuolo»
 const RE_LUOGO_BENE = new RegExp(String.raw`(?<![\p{L}])(?:casa|immobile|appartamento|terreno|villa|abitazione|fabbricato|capannone|negozio|stabilimento|cantiere|filiale|podere|fondo)${SP}+(?:di|a|ad|in)${SP}+((?:[${MAIUSC}][${MINUSC}'’]+)(?:${SP}+(?:sul|di|del|nell['’]|San|[${MAIUSC}][${MINUSC}'’]+)){0,2})`, 'gu')
 
+// ruolo o rapporto prima di un nome scritto senza titolo: «il lavoratore Ahmed El Mansouri», «figlio di Elena e di Karim Haddad»
+const RE_RUOLO_PERSONA = new RegExp(String.raw`(?<![\p{L}])(?:minor[ei]|lavorat(?:ore|rice)|dipendente|paziente|imputat[oa]|indagat[oa]|ricorrente|resistente|convenut[oa]|debit(?:ore|rice)|credit(?:ore|rice)|condutt(?:ore|rice)|locat(?:ore|rice)|erede|vedov[oa]|coniuge|figli[oae]${SP}+di|intestat[oaie]${SP}+a|nei${SP}+confronti${SP}+di|a${SP}+nome${SP}+di|per${SP}+conto${SP}+di)${SP}+(${NOME})(?:${SP}+e${SP}+(?:di${SP}+)?(${NOME}))?`, 'gu')
+// firma in calce: «Cordiali saluti Paola», «In fede Giovanni Battista Reverberi»
+const RE_FIRMA = new RegExp(String.raw`(?<![\p{L}])(?:[Ss]aluti|SALUTI|[Ff]ede|FEDE|[Ff]\.to|[Ff]irmato)[,.:]?\s+(${NOME})`, 'gu')
+const RE_ORG_DOPO = new RegExp(String.raw`(?<![\p{L}])(?:ditta(?:${SP}+individuale)?|società|impresa(?:${SP}+individuale)?)${SP}+((?:${PAROLA}|&)(?:${SP}+(?:${PAROLA}|&)){0,3})`, 'gu')
+/** Prefissi seguiti soltanto da parole generiche («Studio Legale Associato», «Scuola Primaria») non individuano nessuno. */
+const ORG_GENERICHE = new Set('Associato Associati Associata Legale Tecnico Professionale Primaria Secondaria Superiore Media Materna Elementare Pubblica Privata Agricola Italiana Nazionale Comprensivo Popolare Civile Maggiore Sportiva Culturale Temporanea Cooperativa Semplice'.split(' '))
+// numeri di anni che sono durate e pene, non età
+const DURATA_PRIMA = /(?<![\p{L}])(?:durata|periodo|termine|contratto|locazione|reclusione|pena|condann\p{L}*|arresto|garanzia|rinnov\p{L}*|mutuo|finanziamento|prescrizion\p{L}*|decadenza|entro|decorrenza|anzianità|esperienza|interdizione|sospensione|comodato|affitto|vincolo|piano|ogni|oltre|ultimi|primi|prossimi|successivi|scadenza|validità|ritardo|distanza)(?![\p{L}])[^.;\n]{0,18}$/iu
+const PENA_DOPO = /^\s*(?:e\s+(?:mesi|giorni)\s+\S+\s*)?(?:di\s+(?:reclusione|arresto|lavoro|contratto|locazione|garanzia|servizio|esperienza)|dal(?:la)?\s|dopo|prima)/iu
+// «in via principale», «in via istruttoria»: formule, non strade
+const VIA_FORMULE = /^(?:principale|subordinata|gradata|preliminare|pregiudiziale|istruttoria|riconvenzionale|cautelare|urgente|esclusiva|definitiva|provvisoria|telematica|amministrativa|giudiziale|giudiziaria|stragiudiziale|equitativa|incidentale|ulteriore|ordinaria|straordinaria|breve|generale|autonoma|alternativa|bonaria|transattiva|esecutiva|residuale|prioritaria|preventiva|eccezionale|analogica|interpretativa|diretta|mediata)(?![\p{L}])/iu
+// estremi di leggi e precedenti: sono pubblici e servono a capire il testo
+const NORMA_PRIMA = /(?<![\p{L}.])(?:legge|L\.|D\.?\s?(?:Lgs|Lg|L|M|P\.?\s?R|P\.?\s?C\.?\s?M)\.?|decreto(?:-|\s+)legge|decreto\s+(?:legislativo|ministeriale)|regio\s+decreto|R\.\s?D\.|regolamento(?:\s+\(?(?:UE|CE)\)?)?|direttiva(?:\s+\(?(?:UE|CE)\)?)?|(?:provvedimento|linee\s+guida|parere)\s+del\s+Garante|circolare)(?:\s*(?:n\.?)?\s*\d[\d/.A-Z]{0,11}){0,2}\s*,?\s*(?:del(?:l['’])?|in\s+data)?\s*$/iu
+const PRECEDENTE_PRIMA = /(?:(?<![\p{L}])(?:Cass(?:\.|azione)|Corte\s+(?:cost(?:\.|ituzionale)|di\s+giustizia|EDU)|C\.\s?Cost\.|Cons(?:\.|iglio)\s+(?:di\s+)?Stato|CGUE|Sez\.\s?Un\.))(?:[\s.,()/°\dIVXn-]|civ(?:ile)?|pen(?:ale)?|sez(?:ione|ioni)?|unite|un|lav(?:oro)?|sent(?:enza)?|ord(?:inanza)?|dell?|SS|UU)*$/iu
+/** Le prime parole di `v` che formano il nome di un comune («Modena Via Roma» → «Modena»), o '' se non ce n'è uno. */
+function comuneIniziale(v: string): string {
+  const parti = [...v.matchAll(/\S+/g)]
+  for (let i = parti.length; i > 0; i--) { const t = v.slice(0, parti[i - 1].index! + parti[i - 1][0].length); if (eLuogo(t)) return t }
+  return ''
+}
+
 export function rilevaContesto(testo: string): Entita[] {
   const out: Entita[] = []
   const add = (tag: Tag, start: number, end: number, score = 0.85, fonte: Fonte = 'contesto') => { if (end > start) out.push({ tag, start, end, score, validata: false, fonte }) }
@@ -370,6 +421,15 @@ export function rilevaContesto(testo: string): Entita[] {
       fai(Object.assign([t[0] + n[0], n[0]], { index: t.index, input: testo }) as unknown as RegExpMatchArray)
     }
   }
+  const citta = (v: string, inizio: number, score: number) => add('CITY', inizio, inizio + (comuneIniziale(v) || v).length, score)
+  // senza titolo il nome vale se contiene un nome proprio, o se sono almeno due parole che possono essere nome e cognome
+  for (const m of testo.matchAll(RE_RUOLO_PERSONA)) for (const g of [1, 2]) {
+    const v = m[g]; if (!v) continue
+    const p = v.split(/\s+/)
+    if (parolaNome(p[0]) && (eNomeProprio(p[0]) || (p.length > 1 && (eNomeProprio(p[1]) || (g === 1 && parolaNome(p[1]) && !/^[A-ZÀ-Ý]{2,}$/.test(p[0]) && !eLuogo(v)))))) nome(m, g, 0.8)
+  }
+  for (const m of testo.matchAll(RE_FIRMA)) if (eNomeProprio(m[1].split(/\s+/)[0])) nome(m, 1, 0.8)
+  for (const m of testo.matchAll(RE_ORG_DOPO)) if (parolaNome(m[1].split(/\s+/)[0]) && !ORG_GENERICHE.has(inMaiuscolo(m[1].split(/\s+/)[0]))) { const c = m.index! + m[0].length - m[1].length; add('ORG', c, c + m[1].length, 0.75) }
   dopo(RE_TITOLO_SOLO, RE_NOME_DOPO, (m) => nome(m, 1, 0.9))
   for (const m of testo.matchAll(RE_PRIMA_DI)) nome(m, 1, 0.8)
   dopo(RE_INIZIALI_PRIMA, RE_INIZIALI_DOPO, (m) => { const s = m.index! + m[0].length - m[1].length; add('FULLNAME', s, s + m[1].length, 0.85) })
@@ -380,7 +440,9 @@ export function rilevaContesto(testo: string): Entita[] {
   for (const m of testo.matchAll(RE_LUOGO_BENE)) {
     const v = m[1], prima = v.split(/\s/)[0]
     if (!parolaNome(prima) || NOMI_PROPRI.has(prima)) continue // «la casa di Mario» è una persona, non un luogo
-    const c = m.index! + m[0].lastIndexOf(v); add('CITY', c, c + v.length, 0.7)
+    // «casa di Riposo», «fondo di Garanzia»: dopo «di» vale solo il nome di un comune
+    if (/\sdi\s+$/.test(m[0].slice(0, m[0].lastIndexOf(v))) && !comuneIniziale(v)) continue
+    citta(v, m.index! + m[0].lastIndexOf(v), 0.7)
   }
   for (const m of testo.matchAll(RE_PROVINCIA_DI)) { const s = m.index! + m[0].lastIndexOf(m[1]); add('PROVINCE', s, s + m[1].length, 0.9) }
   for (const m of testo.matchAll(RE_CAP_SOLO)) { const s = m.index! + m[0].lastIndexOf(m[1]); add('ZIPCODE', s, s + 5, 0.85) }
@@ -389,58 +451,69 @@ export function rilevaContesto(testo: string): Entita[] {
   for (const m of testo.matchAll(RE_PARENTE)) if (parolaNome(m[1].split(/\s/)[0])) nome(m, 1, 0.8)
   for (const m of testo.matchAll(RE_LUOGO_FATTO)) {
     const v = m[1]; if (!parolaNome(v.split(/\s/)[0]) || /^(?:Via|Viale|Piazza|Corso|Largo|Vicolo|Strada|Località)$/.test(v.split(/\s/)[0])) continue
-    const c = m.index! + m[0].lastIndexOf(v); add('CITY', c, c + v.length, 0.75)
+    citta(v, m.index! + m[0].lastIndexOf(v), 0.75)
   }
   // nome proprio comune + parola maiuscola, in entrambi gli ordini
-  for (const m of testo.matchAll(new RegExp(String.raw`(?<![\p{L}])(${PAROLA})${SP}+(${PAROLA})(?:${SP}+(${PAROLA}))?`, 'gu'))) {
-    const [a, b, c] = [m[1], m[2], m[3]]
+  // Si riparte dalla parola successiva quando la coppia non è un nome: «In Fede Giovanni Rossi» non deve perdere il nome.
+  const coppia = new RegExp(String.raw`(?<![\p{L}])(${PAROLA})${SP}+(${PAROLA})(?![\p{L}])(?:${SP}+(${PAROLA})(?![\p{L}]))?`, 'gu')
+  const tutteMaiuscole = (w: string) => /^[A-ZÀ-Ý'’]{2,}$/.test(w)
+  for (let m = coppia.exec(testo); m; m = coppia.exec(testo)) {
+    const [a, b, c] = [m[1], m[2], m[3]], s = m.index, inizioB = s + m[0].indexOf(b, a.length)
+    coppia.lastIndex = inizioB
+    const prima = testo.slice(Math.max(0, s - 40), s)
     // «TRIBUNALE DI REGGIO EMILIA», «Comune di San Giovanni»: il nome di un luogo dopo un ufficio non è una persona
-    if (RE_UFFICIO_DI.test(testo.slice(Math.max(0, m.index! - 40), m.index!))) continue
-    const cap = (w: string) => w.charAt(0) + w.slice(1).toLowerCase()
-    const primo = NOMI_PROPRI.has(cap(a)), secondo = NOMI_PROPRI.has(cap(b))
+    if (RE_UFFICIO_DI.test(prima)) { coppia.lastIndex = s + m[0].length; continue }
+    // «Santa Maria Nuova», «Monte San Pietro», «Regione Emilia Romagna»: intitolazioni e luoghi
+    if (/(?<![\p{L}])(?:San|Santa|Santo|Sant['’]|Monte|Villa|Palazzo|Porta|Ponte|Parco|Regione|REGIONE|Costa|Isola)\s*$/u.test(prima) || /^(?:San|Santa|Santo)$/i.test(a)) continue
+    const primo = eNomeProprio(a) && parolaNome(a), secondo = eNomeProprio(b) && parolaNome(b)
+    if (primo && NOMI_AMBIGUI.has(inMaiuscolo(a)) && (DOPO_AMBIGUI.has(inMaiuscolo(b)) || !parolaNome(b))) continue
+    if (!((primo && parolaNome(b)) || (secondo && parolaNome(a)))) continue
+    if (eLuogo(`${a} ${b}`) || (c && eLuogo(`${a} ${b} ${c}`))) { coppia.lastIndex = inizioB + b.length; continue }
     // «Risponde Giulia Bianchi»: con un nome proprio al secondo posto seguito da un cognome, la parola prima non fa parte del nome
-    if (!primo && secondo && c && parolaNome(c) && !/^[A-ZÀ-Ý]{2,}$/.test(a)) {
-      const s = m.index! + m[0].indexOf(b, a.length)
-      let e = s + b.length + m[0].slice(m[0].indexOf(b, a.length) + b.length).indexOf(c) + c.length
-      while (e > s && /\s/.test(testo[e - 1])) e--
-      add('FULLNAME', s, e, 0.75, 'nomi')
-      continue
-    }
-    if ((primo && parolaNome(b)) || (secondo && parolaNome(a))) {
-      const s = m.index!
-      let e = s + m[0].length
-      if (c && !(parolaNome(c) && (NOMI_PROPRI.has(cap(c)) || /^[A-ZÀ-Ý]{2,}$/.test(c) === /^[A-ZÀ-Ý]{2,}$/.test(b)))) e = s + m[0].lastIndexOf(c)
-      while (e > s && /\s/.test(testo[e - 1])) e--
-      const coda = new RegExp(String.raw`^${SP}+${PARTICELLA}${SP}*${PAROLA}`, 'u').exec(testo.slice(e, e + 40))
-      if (coda) e += coda[0].length
-      if (parolaNome(a) || primo) add('FULLNAME', s, e, 0.75, 'nomi')
-    }
+    if (!primo && c && parolaNome(c) && !tutteMaiuscole(a)) continue
+    let e = inizioB + b.length, ultimo = b
+    // la terza parola vale se è un altro nome o ha le stesse maiuscole: «Anna Maria Rossi», «MARIO DE ROSSI»
+    if (c && parolaNome(c) && (eNomeProprio(c) || tutteMaiuscole(c) === tutteMaiuscole(b))) { e = s + m[0].length; ultimo = c }
+    const seguito = (re: RegExp) => { const x = re.exec(testo.slice(e, e + 40)); if (!x || (x[1] && !parolaNome(x[1]))) return false; e += x[0].length; ultimo = x[1] || ''; return true }
+    seguito(new RegExp(String.raw`^${SP}+${PARTICELLA}${SP}*${PAROLA}`, 'u'))
+    // finché l'ultima parola è un nome proprio, il cognome deve ancora arrivare: «Giovanni Maria Battista Reverberi»
+    for (let k = 0; k < 2 && ultimo && eNomeProprio(ultimo); k++) if (!seguito(new RegExp(String.raw`^${SP}+(${PAROLA})(?![\p{L}])`, 'u'))) break
+    add('FULLNAME', s, e, 0.75, 'nomi')
+    coppia.lastIndex = e
   }
   for (const m of testo.matchAll(RE_LUOGO)) {
     const v = m[1]; const s = m.index! + m[0].indexOf(v, m[0].search(/\s(?:a|in|ad)\s/) + 1)
     if (!parolaNome(v.split(/\s/)[0]) && !/^(?:Via|Viale|Piazza|Corso)$/.test(v.split(/\s/)[0])) continue
     if (/^(?:Via|Viale|Piazza|Corso|Largo|Vicolo|Strada|Località)\b/.test(v)) continue
-    add('CITY', s, s + v.length, 0.85)
+    citta(v, s, 0.85)
     if (m[2]) { const p = m.index! + m[0].lastIndexOf('(' + m[2]); add('PROVINCE', p + 1, p + 3, 0.85) }
   }
   for (const m of testo.matchAll(RE_CAP_CITTA)) {
     const s = m.index!
+    // «12500 Euro», «10000 Copie»: cinque cifre e una parola qualsiasi non sono CAP e città
+    // (senza un indirizzo o una virgola prima, la parola deve essere un comune: «20000 Pezzi» no)
+    if (!parolaNome(m[2].split(/\s/)[0]) || (!comuneIniziale(m[2]) && !m[3] && !/(?:^|[,;(\n–-]|\d|CAP)\s*$/.test(testo.slice(Math.max(0, s - 8), s)))) continue
     add('ZIPCODE', s, s + 5, 0.85)
-    const c = s + m[0].indexOf(m[2], 5)
-    if (parolaNome(m[2].split(/\s/)[0]) || /^[A-Z]{2,}/.test(m[2])) add('CITY', c, c + m[2].length, 0.8)
+    citta(m[2], s + m[0].indexOf(m[2], 5), 0.8)
     if (m[3]) { const p = s + m[0].lastIndexOf('(' + m[3]); add('PROVINCE', p + 1, p + 3, 0.85) }
   }
   for (const m of testo.matchAll(RE_VIA)) {
     // «via email», «in via preliminare»: dopo il tipo di strada serve una parola maiuscola o un numero
     // «via dei Mille», «via del Lavoro»: le preposizioni non contano, conta la parola che segue
     const dopo = m[0].replace(/^\S+\s+/, '').replace(/^(?:(?:dei|degli|delle|del|della|dello|di|de|da|al|alla|alle|ai)\s+)+/, '')
-    if (!/^[\p{Lu}0-9]/u.test(dopo) || /^(?:PEC|SMS|E-?mail|Email)\b/i.test(dopo)) continue
-    const fine = m.index! + m[0].trimEnd().replace(/[,.]$/, '').length
+    if (!/^[\p{Lu}0-9]/u.test(dopo) || /^(?:PEC|SMS|E-?mail|Email)\b/i.test(dopo) || (/^via\s/i.test(m[0]) && !/\d/.test(m[0]) && VIA_FORMULE.test(dopo))) continue
+    let fine = m.index! + m[0].trimEnd().replace(/[,.]$/, '').length
+    // senza numero civico il nome continua finché ci sono maiuscole: «Località San Faustino», «via Emilia Est»
+    if (!/\d/.test(m[0]) && testo[fine] !== ',' && testo[fine] !== '.') for (let k = 0; k < 3; k++) {
+      const x = new RegExp(String.raw`^${SP}+(${PAROLA})(?![\p{L}])`, 'u').exec(testo.slice(fine, fine + 40))
+      if (!x || !parolaNome(x[1])) break
+      fine += x[0].length
+    }
     add('STREET', m.index!, fine, 0.85)
     // «via Giardini 455 a Modena», «via Roma 7, Ferrara»: la città subito dopo l'indirizzo (senza CAP)
-    const citta = new RegExp(String.raw`^(?:${SP}+(?:a|in)${SP}+|${SP}*,${SP}*)((?:[${MAIUSC}][${MINUSC}'’]+|[${MAIUSC}]{2,})(?:${SP}+(?:sul|di|del|San|[${MAIUSC}][${MINUSC}'’]+)){0,2})(?![\p{L}\d])`, 'u').exec(testo.slice(fine, fine + 60))
-    if (citta && parolaNome(citta[1].split(/\s/)[0]) && !/^(?:Via|Viale|Piazza|Corso|Largo|Vicolo|Strada|Località|Tel|Telefono|Email|PEC|C|P|Codice|Partita|In|Il|La|Lo|Le|Gli|I)$/.test(citta[1].split(/\s/)[0])) {
-      const c = fine + citta[0].length - citta[1].length; add('CITY', c, c + citta[1].length, 0.75)
+    const dopoVia = new RegExp(String.raw`^(?:${SP}+(?:a|in)${SP}+|${SP}*,${SP}*)((?:[${MAIUSC}][${MINUSC}'’]+|[${MAIUSC}]{2,})(?:${SP}+(?:sul|di|del|San|[${MAIUSC}][${MINUSC}'’]+)){0,2})(?![\p{L}\d])`, 'u').exec(testo.slice(fine, fine + 60))
+    if (dopoVia && parolaNome(dopoVia[1].split(/\s/)[0]) && !/^(?:Via|Viale|Piazza|Corso|Largo|Vicolo|Strada|Località|Tel|Telefono|Email|PEC|C|P|Codice|Partita|In|Il|La|Lo|Le|Gli|I)$/.test(dopoVia[1].split(/\s/)[0])) {
+      citta(dopoVia[1], fine + dopoVia[0].length - dopoVia[1].length, 0.75)
     }
   }
   // luogo e data in testa o in calce alla lettera: «Modena, 4 novembre 2026», «Bologna, lì 12/03/2026»
@@ -448,19 +521,24 @@ export function rilevaContesto(testo: string): Entita[] {
     const v = m[1]; if (!parolaNome(v.split(/\s/)[0])) continue
     const c = m.index! + m[0].indexOf(v); add('CITY', c, c + v.length, 0.75)
   }
+  // la stessa formula in mezzo alla riga, solo con un comune e «lì»: «Distinti saluti. Modena, lì 12 maggio 2024»
+  for (const m of testo.matchAll(new RegExp(String.raw`(?<![\p{L}])(${PAROLA}(?:${SP}+(?:sul|di|del|${PAROLA})){0,2}),${SP}*l[iì]${SP}+(?=\d)`, 'gu'))) if (eLuogo(m[1])) add('CITY', m.index!, m.index! + m[1].length, 0.8)
   for (const m of testo.matchAll(RE_ORG)) {
     const v = m[0]; let s = m.index!
     // l'inizio della ragione sociale: la prima parola maiuscola dopo eventuali parole comuni
     const parole = m[1].split(/\s+/)
     let k = 0
-    while (k < parole.length - 1 && (!/^[\p{Lu}0-9&]/u.test(parole[k]) || NON_NOMI.has(parole[k]))) { s += parole[k].length; while (/\s/.test(testo[s] || '')) s++; k++ }
+    // «…del 3 maggio 2020. Edil S.p.A.»: una parola che chiude la frase precedente non fa parte della ragione sociale
+    const taglio = parole.slice(0, -1).map((w) => /(?:\d|[\p{Ll}]{4,})\.$/u.test(w)).lastIndexOf(true)
+    while (k < parole.length - 1 && (k <= taglio || !/^[\p{Lu}0-9&]/u.test(parole[k]) || (NON_NOMI.has(parole[k]) && !/^Società (?:Agricola|Cooperativa|Semplice|Immobiliare|Sportiva|Consortile|Finanziaria)$/.test(`${parole[k]} ${parole[k + 1]}`)))) { s += parole[k].length; while (/\s/.test(testo[s] || '')) s++; k++ }
     add('ORG', s, m.index! + v.length, 0.85)
   }
-  for (const m of testo.matchAll(RE_ORG_PREFISSO)) add('ORG', m.index!, m.index! + m[0].length, 0.8)
-  for (const m of testo.matchAll(RE_ETA_DI_ANNI)) add('AGE', m.index!, m.index! + m[0].length, 0.85)
+  for (const m of testo.matchAll(RE_ORG_PREFISSO)) if (m[0].split(/\s+/).slice(1).map((w) => w.replace(/^(?:dell|d|l)['’]/i, '')).some((w) => parolaNome(w) && !ORG_GENERICHE.has(inMaiuscolo(w)) && /^\p{Lu}/u.test(w))) add('ORG', m.index!, m.index! + m[0].length, 0.8)
+  const durata = (m: RegExpMatchArray) => DURATA_PRIMA.test(testo.slice(Math.max(0, m.index! - 45), m.index!)) || PENA_DOPO.test(testo.slice(m.index! + m[0].length, m.index! + m[0].length + 40))
+  for (const m of testo.matchAll(RE_ETA_DI_ANNI)) if (!durata(m)) add('AGE', m.index!, m.index! + m[0].length, 0.85)
   for (const m of testo.matchAll(RE_ETA)) {
     if (/^di\s/i.test(m[0]) && !/anni/i.test(m[0])) continue // «di 5» da solo non è un'età
-    if (/^anni\s/i.test(m[0])) continue
+    if (/^anni\s/i.test(m[0]) || (/^di\s/i.test(m[0]) && durata(m))) continue
     add('AGE', m.index!, m.index! + m[0].length, 0.8)
   }
   for (const m of testo.matchAll(RE_ORA)) { const s = m.index! + m[0].lastIndexOf(m[1]); add('TIME', s, s + m[1].length, 0.85) }
@@ -597,16 +675,24 @@ export function anonimizza(testo: string, o: Opzioni = {}): Risultato {
   const ignorati = new Set([...(o.ignorati || [])].map(normalizza))
   const reversibile = o.reversibile !== false
   const manuali = rilevaVoci(testo, o.manuali || [], 'manuale', 1)
-  const base = [...manuali, ...rilevaVoci(testo, o.archivio || [], 'archivio', 1), ...rilevaRegex(testo), ...rilevaContesto(testo)]
-  const valido = (e: Entita) => !esclusi.has(e.tag) && !ignorati.has(normalizza(testo.slice(e.start, e.end)))
-  const primo = fondi(base.filter(valido), testo)
-  const tutte = fondi([...base, ...propaga(testo, primo)].filter(valido), testo)
+  const chiaviIgnorate = new Set(o.chiaviIgnorate || [])
+  // date e numeri di leggi e sentenze citate non sono dati personali (un R.G. o una data del fascicolo sì)
+  const citazione = (e: Entita) => {
+    if (e.tag !== 'DATE' && e.tag !== 'DOCID') return false
+    const prima = testo.slice(Math.max(0, e.start - 90), e.start)
+    return e.tag === 'DATE' ? NORMA_PRIMA.test(prima) || PRECEDENTE_PRIMA.test(prima) : /^(?:sentenza|ordinanza|n)/i.test(testo.slice(e.start, e.end)) && PRECEDENTE_PRIMA.test(prima)
+  }
+  const base = [...manuali, ...rilevaVoci(testo, o.archivio || [], 'archivio', 1), ...[...rilevaRegex(testo), ...rilevaContesto(testo)].filter((e) => !citazione(e))]
+  // le voci lasciate in chiaro si tolgono solo alla fine: tolte prima, al loro posto comparirebbe un dato diverso trovato
+  // nello stesso punto («Mario Rossi» dopo aver lasciato in chiaro «Mario Rossi S.r.l.»)
+  const primo = fondi(base, testo)
+  const trovate = fondi([...base, ...propaga(testo, primo)], testo)
 
   // la stessa persona ha un solo segnaposto: «Mario Rossi», «ROSSI MARIO», «sig. Rossi»
   const parole = (v: string) => normalizza(v).split(' ').filter((w) => w.length > 1)
   const persona = (v: string) => 'FULLNAME:' + [...parole(v)].sort().join(' ')
   const alias = new Map<string, string | null>()
-  for (const e of tutte) {
+  for (const e of trovate) {
     if (e.tag !== 'FULLNAME') continue
     const p = parole(testo.slice(e.start, e.end)); if (p.length < 2) continue
     for (const w of p) if (w.length >= 4 && !NOMI_PROPRI.has(w.charAt(0).toUpperCase() + w.slice(1))) alias.set(w, alias.has(w) && alias.get(w) !== persona(testo.slice(e.start, e.end)) ? null : persona(testo.slice(e.start, e.end)))
@@ -621,10 +707,18 @@ export function anonimizza(testo: string, o: Opzioni = {}): Risultato {
   const conteggi: Partial<Record<Tag, number>> = {}
   const segmenti: Segmento[] = []
   const anon: string[] = []
-  let pos = 0
-  for (const e of tutte) {
+  let pos = 0, entita = 0
+  const voci = new Map<string, VoceTrovata>()
+  for (const e of trovate) {
     const valore = testo.slice(e.start, e.end)
     const chiave = chiaveDi(e, valore)
+    const attiva = !esclusi.has(e.tag) && !chiaviIgnorate.has(chiave) && !ignorati.has(normalizza(valore))
+    const forma = valore.replace(/\s+/g, ' ')
+    const voce = voci.get(chiave) || voci.set(chiave, { chiave, tag: e.tag, testo: forma, forme: [], n: 0, fonte: e.fonte, attiva: false }).get(chiave)!
+    voce.n++; if (!voce.forme.includes(forma)) voce.forme.push(forma)
+    if (forma.length > voce.testo.length) voce.testo = forma
+    if (!attiva) continue
+    voce.attiva = true; entita++
     let ph = visti.get(chiave)
     if (!ph) {
       contatori[e.tag] = (contatori[e.tag] || 0) + 1
@@ -632,6 +726,7 @@ export function anonimizza(testo: string, o: Opzioni = {}): Risultato {
       visti.set(chiave, ph)
       if (reversibile) mappa[ph] = valore.replace(/\s+/g, ' ')
     }
+    voce.ph = ph
     if (e.start > pos) { segmenti.push({ t: testo.slice(pos, e.start) }); anon.push(testo.slice(pos, e.start)) }
     segmenti.push({ t: valore, tag: e.tag, ph, fonte: e.fonte, validata: e.validata, chiave })
     anon.push(ph)
@@ -639,7 +734,7 @@ export function anonimizza(testo: string, o: Opzioni = {}): Risultato {
     pos = e.end
   }
   if (pos < testo.length) { segmenti.push({ t: testo.slice(pos) }); anon.push(testo.slice(pos)) }
-  return { segmenti, testo: anon.join(''), mappa, conteggi, entita: tutte.length, uniche: visti.size }
+  return { segmenti, testo: anon.join(''), mappa, conteggi, entita, uniche: visti.size, voci: [...voci.values()] }
 }
 
 /** Rimette i valori originali al posto dei segnaposto, anche se l'IA li ha riscritti senza parentesi o con spazi. */

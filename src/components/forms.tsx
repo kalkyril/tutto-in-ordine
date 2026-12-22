@@ -100,7 +100,7 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
       inSalvataggio.current = false
     }
   }
-  const datalistTitoli = useId(), datalistIndirizzi = useId(), provinciaId = useId()
+  const datalistTitoli = useId(), datalistIndirizzi = useId(), provinciaId = useId(), genereId = useId()
   const praticaDi = (id: number) => pratiche.find((p) => p.id === id)
   const destinataria = daCollegare ? praticaDi(daCollegare) : undefined
   const attoriDestinataria = idAttori(destinataria)
@@ -123,9 +123,11 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
           <Field label="Codice fiscale" hint={f.tipo === 'azienda' ? undefined : aiutoCf}><Input value={codice} onChange={(e) => setCodiceFiscale(e.target.value.toUpperCase())} />{cfManuale && f.tipo !== 'azienda' && <Btn type="button" size="sm" onClick={() => setCfManuale(false)}>Usa calcolo automatico</Btn>}</Field>
           <Field label="Partita IVA"><Input value={f.partita_iva || ''} onChange={(e) => set('partita_iva', e.target.value)} /></Field>
           {f.tipo !== 'azienda' ? <>
-            <Field label="Genere" span={2} hint={sessoDaCf ? 'Proposto dal codice fiscale: nei documenti «Il sottoscritto» o «La sottoscritta», «nato» o «nata»…' : 'Nei documenti: «Il sottoscritto» o «La sottoscritta», «nato» o «nata»…'}>
-              <Segmented value={f.sesso || ''} onChange={(v: string) => { sessoScelto.current = true; setSessoDaCf(false); set('sesso', v || null) }} options={[{ id: 'M', label: 'Uomo' }, { id: 'F', label: 'Donna' }, { id: '', label: 'Non specificato' }]} />
-            </Field>
+            <div className="field riga-genere">
+              <div><span className="riga-genere-nome" id={genereId}>Genere</span>
+                <Segmented value={f.sesso || ''} etichettaDa={genereId} onChange={(v: string) => { sessoScelto.current = true; setSessoDaCf(false); set('sesso', v || null) }} options={[{ id: 'M', label: 'Uomo' }, { id: 'F', label: 'Donna' }, { id: '', label: 'Non specificato' }]} /></div>
+              <span className="hint">{sessoDaCf ? 'Proposto dal codice fiscale: nei documenti «Il sottoscritto» o «La sottoscritta», «nato» o «nata»…' : 'Nei documenti: «Il sottoscritto» o «La sottoscritta», «nato» o «nata»…'}</span>
+            </div>
             <Field label="Luogo di nascita"><Input value={f.luogo_nascita || ''} onChange={(e) => set('luogo_nascita', e.target.value)} placeholder="Comune (provincia) o Stato estero" maxLength={80} /></Field>
             <Field label="Data di nascita" hint={dataDaCf ? 'Ricavata dal codice fiscale' : undefined}><Input type="date" value={f.data_nascita || ''} max={todayStr()} onChange={(e) => { setDataDaCf(false); set('data_nascita', e.target.value) }} /></Field>
           </> : <Field label="Legale rappresentante" hint="Si compila da solo nei documenti, per esempio nella procura" span={2}><Input value={f.rappresentante || ''} onChange={(e) => set('rappresentante', e.target.value)} placeholder="Es. Mario Rossi" maxLength={120} /></Field>}
@@ -138,8 +140,11 @@ export function AnagraficaForm({ item, ruolo, onClose, onSaved }: { item?: Parti
           <ElencoRecapiti titolo="Telefoni" tipo="tel" etichette={ETICHETTE_TELEFONO} righe={rec.telefoni} onChange={(telefoni) => setRec((r) => ({ ...r, telefoni }))} />
           <ElencoRecapiti titolo="Email" tipo="email" etichette={ETICHETTE_EMAIL} righe={rec.email} onChange={(email) => setRec((r) => ({ ...r, email }))} />
           <Field label="Indirizzo" span={2}><Input value={f.indirizzo || ''} onChange={(e) => set('indirizzo', e.target.value)} /></Field>
-          <Field label="CAP"><Input value={f.cap || ''} onChange={(e) => set('cap', e.target.value)} maxLength={5} /></Field>
-          <Field label="Città / Provincia"><div className="row"><Input value={f.citta || ''} onChange={(e) => set('citta', e.target.value)} /><Input id={provinciaId} aria-label="Provincia" style={{ width: 70 }} maxLength={2} placeholder="PR" value={f.provincia || ''} onChange={(e) => set('provincia', e.target.value.toUpperCase())} /></div></Field>
+          <div className="riga-luogo">
+            <Field label="CAP"><Input value={f.cap || ''} onChange={(e) => set('cap', e.target.value)} maxLength={5} inputMode="numeric" /></Field>
+            <Field label="Città"><Input value={f.citta || ''} onChange={(e) => set('citta', e.target.value)} /></Field>
+            <Field label="Provincia" id={provinciaId}><Input maxLength={2} placeholder="PR" value={f.provincia || ''} onChange={(e) => set('provincia', e.target.value.toUpperCase())} /></Field>
+          </div>
           <fieldset className="recapiti" style={{ gridColumn: '1 / -1' }}>
             <legend>Altri indirizzi</legend>
             {indirizzi.map((x, i) => <div key={i} className="indirizzo-riga">

@@ -207,7 +207,7 @@ try {
   assert.ok(!sezioniW[0].includes('w:cols') && sezioniW[1].includes('<w:cols w:num="2"') && sezioniW[1].includes('w:type w:val="continuous"') && !sezioniW[2].includes('w:cols') && sezioniW[2].includes('continuous'), sezioniW.join('\n'))
   assert.ok(xd.indexOf('Modena, 4 dicembre 2026') < xd.indexOf('<w:cols'), 'luogo e data prima della sezione a due colonne')
   assert.match(xd, /<w:spacing w:before="240" w:after="480"\/>[\s\S]*?Modena, 4 dicembre 2026/)
-  assert.ok(leggiZip(genera('docx', base)).leggi('word/header1.xml').toString().includes('w:after="240"'), 'intestazione staccata dal testo')
+  assert.ok(leggiZip(genera('docx', base)).leggi('word/header1.xml').toString().includes('w:line="397" w:lineRule="exact"'), 'intestazione staccata dal testo')
   const od = leggiZip(genera('odt', dueCol)), oc = od.leggi('content.xml').toString(), os2 = od.leggi('styles.xml').toString()
   assert.ok(!/<style:page-layout-properties[^>]*>\s*<style:columns/.test(os2) && /<text:section text:style-name="Colonne2"[\s\S]*Paragrafo 1/.test(oc) && oc.indexOf('Modena, 4 dicembre') < oc.indexOf('<text:section'))
   ok('Word e OpenDocument: due colonne in una sezione bilanciata come l’anteprima, luogo e data a tutta larghezza e staccati dall’intestazione')
