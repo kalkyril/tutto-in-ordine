@@ -264,6 +264,8 @@ function attach({ getWindow, db }) {
         && JSON.stringify(db.getParcella(nuova.id).voci.map(({ descrizione, quantita, importo }) => [descrizione, quantita, importo])) === JSON.stringify(db.getParcella(pf.id).voci.map(({ descrizione, quantita, importo }) => [descrizione, quantita, importo]))
         && db.get('ore', oreOrigine.id).parcella_id === pf.id
         && db.get('parcelle', pf.id).stato === 'pagata')
+      // la nota è nel database prima che la bozza si chiuda: su un computer lento «Chiudi» finirebbe sulla bozza e non sull'originale
+      check('dopo «Salva» la bozza si chiude', await attendi(() => js(`!document.querySelector('.parcella-editor[aria-label="Nuova nota pro forma"]')`)))
       await clickText('.parcella-editor:not([inert]) .modal-foot button', 'Chiudi')
 
       await clickText('.nav-item', 'Panoramica')

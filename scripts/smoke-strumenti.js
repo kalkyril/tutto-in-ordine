@@ -296,7 +296,9 @@ function attach({ getWindow, db }) {
       await clickText('button', 'Scadenze fiscali'); await sleep(500)
       check('scadenze fiscali dello studio legale: Cassa Forense e IVA, niente INPS artigiani', /Cassa Forense: contributi minimi/.test(await text()) && /IVA trimestrale/.test(await text()) && !/artigiani e commercianti/.test(await text()))
       await layout('Scadenze fiscali')
-      await clickText('.modal .btn-primary', 'Aggiungi'); await sleep(1200)
+      await clickText('.modal .btn-primary', 'Aggiungi')
+      // le scadenze si salvano una alla volta: la finestra si chiude solo dopo l'ultima
+      await require('./lib/attesa').attendi(() => js(`!document.querySelector('.modal')`), { tempo: 30000 }); await sleep(300)
       const ric = db.getDb().prepare("SELECT titolo, frequenza, prossima FROM ricorrenze WHERE titolo LIKE 'Fisco:%'").all()
       check('scadenze aggiunte come attività ricorrenti con la prima data futura', ric.length >= 10 && ric.every((r) => r.prossima >= new Date().toISOString().slice(0, 10)), String(ric.length))
       await clickText('button', 'Scadenze fiscali'); await sleep(500)

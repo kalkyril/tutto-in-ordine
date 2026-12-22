@@ -71,6 +71,7 @@ function attach({ getWindow, db, runAlertCheck }) {
       await setVal('.card input[placeholder="Es. Studio Legale Rossi"]', 'Rossi Impianti di Mario Rossi'); await sleep(150)
       await clickText('.page-head .btn-primary', 'Salva'); await sleep(900)
       check('impostazioni: il nuovo nome compare subito nel menu', (await js(`document.querySelector('.brand-name').textContent`)) === 'Rossi Impianti di Mario Rossi')
+      check('impostazioni: dopo il salvataggio il modulo mostra i valori salvati, senza modifiche in sospeso', await js(`document.querySelector('.card input[placeholder="Es. Studio Legale Rossi"]').value === 'Rossi Impianti di Mario Rossi' && document.querySelector('.page-head .btn-primary').disabled`))
       await shot('00b-impostazioni-identita')
       const ids = seed()
       db.getDb().exec("DELETE FROM alert_fired WHERE key LIKE 'digest:%'") // il riepilogo giornaliero era già scattato a database vuoto

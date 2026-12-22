@@ -31,6 +31,8 @@ npm run dist:win     # installer .exe (Windows 64 bit)
 
 **Prima uscita pubblica: 1.0.0 (versione 1.0), per decisione del titolare.** Le numerazioni 1.3/1.4 nello storico sono build interne precedenti al lancio. Il numero 1.0.0 è applicato; la prova manuale su un PC Windows reale è stata rimandata per decisione del titolare e restano le prove automatiche del workflow.
 
+**Prima di ogni push di rilascio: `sh scripts/prima-del-rilascio.sh`.** Esegue in locale i passi che fermano la CI (dipendenze, file da pubblicare, prove automatiche) e tutti gli scenari due volte: a velocità normale e in modalità lenta, che imita il computer Windows della CI. Se un controllo fallisce, il commit non è pronto. Il tag si crea soltanto dopo che «Verifica e installer» è verde su Windows e macOS per lo stesso commit.
+
 Ogni push su `main` e ogni pull request avviano le verifiche su Windows e macOS. Prima di inviare il tag, prova il commit candidato su un branch `codex/release-1.0.7` oppure avvia manualmente **Verifica e installer** dal branch che contiene il commit. In entrambi i casi GitHub prova anche gli installer, avvia gli eseguibili impacchettati su Windows e macOS e verifica il sito su Linux. Controlla che tutte le prove siano verdi sullo stesso commit che riceverà il tag. Se il merge su `main` ne crea uno nuovo, avvia **Run workflow** su `main`. Gli artefatti `registri-windows-latest` e `registri-macos-latest` contengono i registri della suite e di Electron. Gli artefatti `prove-pacchetti-*` contengono i risultati dei pacchetti.
 
 1. Per il primo lancio aggiorna la versione (`npm version 1.0.0 --no-git-tag-version`) e lo [storico](CHANGELOG.md), poi salva in Git.
@@ -71,7 +73,7 @@ sh scripts/run-all-smoke.sh [cartella]   # tutti gli scenari nell'app vera, in s
 
 Il lint usa [oxlint](https://oxc.rs) e non ESLint perché `typescript-eslint` non supporta ancora TypeScript 7: le regole sono quelle di ESLint (stessi nomi e stessi commenti `eslint-disable`). Ogni eccezione a `react-hooks/exhaustive-deps` porta il motivo nel commento.
 
-Ogni scenario ha un tempo massimo (`MNGMNT_TEST_MAX_MIN`, predefinito 15 minuti): allo scadere l'app si chiude da sola e, se è bloccata del tutto, la chiude `run-smoke.sh` due minuti dopo. Per i controlli che dipendono da un aggiornamento della pagina si usa `attendi()` di `scripts/lib/attesa.js` (aspetta la condizione) invece di una pausa fissa.
+Ogni scenario ha un tempo massimo (`MNGMNT_TEST_MAX_MIN`, predefinito 15 minuti): allo scadere l'app si chiude da sola e, se è bloccata del tutto, la chiude `run-smoke.sh` due minuti dopo. Per i controlli che dipendono da un aggiornamento della pagina si usa `attendi()` di `scripts/lib/attesa.js` (aspetta la condizione) invece di una pausa fissa. Trovare il dato nel database non basta per proseguire: la scrittura arriva prima dell'aggiornamento della schermata, quindi prima del clic successivo si aspetta anche che la finestra si sia chiusa o aggiornata. `LENTO=400 sh scripts/run-smoke.sh <cartella> <scenario>` ritarda le risposte alle scritture (`scripts/lib/richieste.js`) e fa emergere questi errori anche su un computer veloce.
 
 `run-all-smoke.sh` compila una volta, riesegue una volta uno scenario fallito e lo segnala INSTABILE se al secondo tentativo passa (con `STRICT=1` l'instabilità vale come errore); se il computer è molto carico lo scrive all'inizio. `sh scripts/run-smoke-carico.sh <cartella> <scenari…>` esegue gli scenari con il computer sotto carico. Un singolo scenario: `sh scripts/run-smoke.sh <cartella> <scenario>`.
 

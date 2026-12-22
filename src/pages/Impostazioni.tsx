@@ -54,7 +54,16 @@ export default function Impostazioni() {
   }, [dirty])
   const up = <K extends keyof Settings>(k: K, v: Settings[K]) => setD((x) => ({ ...x, [k]: v }))
   const upIn = (k: 'studio' | 'aliquote' | 'etichette', sub: string, v: any) => setD((x) => ({ ...x, [k]: { ...(x[k] as any), [sub]: v } }))
-  const save = async () => { const saved = await run(() => api.setSettings(d), 'Impostazioni salvate'); if (saved) { const merged = mergeSettings(saved); baseline.current = merged; setD(merged) } }
+  const save = async () => {
+    const inviate = d
+    // `settings:set` risponde solo «fatto»: i valori salvati si rileggono. (Usare la risposta come impostazioni riportava il modulo ai
+    // valori predefiniti quando arrivava dopo l'aggiornamento dell'archivio, cioè sui computer lenti.)
+    const salvate = await run(async () => { await api.setSettings(inviate); return mergeSettings(await api.settings()) }, 'Impostazioni salvate')
+    if (!salvate) return
+    baseline.current = salvate
+    // ciò che è stato cambiato mentre si salvava resta nel modulo, ancora da salvare
+    setD((ora) => ({ ...salvate, ...Object.fromEntries(Object.entries(ora).filter(([k, v]) => stableJson(v) !== stableJson(inviate[k as keyof Settings]))) }))
+  }
 
   const applyPreset = async (p: 'avvocato' | 'ditta' | 'professionista') => {
     if (await confirm({ title: p === 'ditta' ? 'Passare a “Ditta individuale”?' : p === 'professionista' ? 'Passare a “Libero professionista”?' : 'Passare a “Studio legale”?', text: 'Cambia etichette, tipologie di pratica e aliquote fiscali predefinite. I dati esistenti non vengono modificati.', ok: 'Applica' })) {

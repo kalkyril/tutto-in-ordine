@@ -14,6 +14,7 @@ Si installa sopra la 1.0.7: l’archivio resta allo schema 7.
 - **Documenti in Word, OpenDocument e RTF:** la distanza tra la linea dell’intestazione e il testo ora è fissa, quindi la data non finisce più a ridosso della linea. Margini, interlinea, titoli, elenchi e spazi seguono l’anteprima. Word non apre più i file in modalità compatibilità.
 - **Documenti su due colonne:** tabelle e immagini sono larghe quanto la colonna; prima potevano invadere quella accanto. In fondo non si aggiunge più una riga vuota.
 - **Impostazioni:** spiegazioni e descrizioni, comprese quelle di Backup e sicurezza, usano tutta la larghezza della pagina.
+- **Impostazioni: corretto un difetto sui computer lenti.** Dopo «Salva» il modulo poteva tornare ai valori predefiniti, pur avendo salvato bene: premendo di nuovo «Salva» si sarebbero sovrascritte le impostazioni dello studio. Il difetto era presente dalla 1.0.1.
 
 ## Versione 1.0.7 — Dati di nascita nei documenti, intestazione sistemata, preventivo dell’avvocato
 
