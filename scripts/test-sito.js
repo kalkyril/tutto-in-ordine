@@ -15,7 +15,7 @@ const version = '1.4.0-beta.7', prefix = 'https://github.com/studio/tio/releases
 const release = (beta = false) => ({ tag_name: beta ? 'v' + version : 'v1.4.0', prerelease: beta, draft: false,
   assets: ['TIO-' + version + '-arm64.dmg', 'TIO-' + version + '.dmg', 'TIO-Setup-' + version + '.exe', 'SHA256SUMS.txt'].map(name => ({ name, size: 150000000, browser_download_url: prefix + encodeURIComponent('v' + version) + '/' + encodeURIComponent(name) })) })
 const evaluate = code => current.webContents.executeJavaScript(code, true)
-async function page(mode = 'stable', width = 1440, scripts = true, percorso = '') {
+async function page(mode = 'stable', width = 1440, scripts = true) {
   stage = 'browser ' + mode + ' ' + width
   console.log('PROVA ' + stage)
   if (current && !current.isDestroyed()) current.destroy()
@@ -38,7 +38,7 @@ async function page(mode = 'stable', width = 1440, scripts = true, percorso = ''
     } catch { /* La pagina può essere già chiusa durante una richiesta annullata. */ }
   })
   stage = 'caricamento ' + mode
-  await current.loadURL(`http://127.0.0.1:${server.address().port}/${percorso}`)
+  await current.loadURL(`http://127.0.0.1:${server.address().port}/`)
   stage = 'lettura pagina ' + mode
   if (scripts) {
     for (let i = 0; i < 40 && !(await evaluate('!!window.TIO_PRONTO')); i++) await sleep(50)
@@ -121,19 +121,6 @@ app.whenReady().then(async () => {
       if (mode === 'hostile') check('metadati ostili non diventano HTML', !state.markup, state)
       if (mode === 'hang') { await sleep(5200); check('link di riserva conservati dopo il timeout', await evaluate("[...document.querySelectorAll('[data-scarica-file]')].every(a=>a.href==='https://github.com/studio/tio/releases')")) }
     }
-    // pagina per gli avvocati: stesse regole della principale, collegamenti e immagini esistenti, domande uguali ai dati strutturati
-    for (const width of [320, 390, 1024, 1440]) {
-      await page('stable', width, true, 'gestionale-avvocati/')
-      const s = await evaluate(`(async()=>{const imgs=[...document.images];for(const i of imgs){i.loading='eager';await i.decode().catch(()=>{})}
-        const link=[...document.querySelectorAll('a[href]')].filter(a=>a.origin===location.origin&&!a.pathname.includes('/guida/'));const rotti=[];for(const a of link){const r=await fetch(a.pathname);if(!r.ok){rotti.push(a.pathname);continue}if(a.hash&&!new DOMParser().parseFromString(await r.text(),'text/html').getElementById(a.hash.slice(1)))rotti.push(a.pathname+a.hash)}
-        const m=document.querySelector('[data-scarica]');m.querySelector('summary').click();const r=m.querySelector('.scarica-menu').getBoundingClientRect(),menu=m.open&&r.left>=0&&r.right<=innerWidth;document.body.click()
-        const ld=JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent).mainEntity.map(x=>x.name+x.acceptedAnswer.text),faq=[...document.querySelectorAll('.domande-elenco details')].map(d=>d.querySelector('summary').textContent+d.querySelector('p').textContent)
-        return {stretta:document.documentElement.scrollWidth<=innerWidth,rotte:imgs.filter(i=>!i.naturalWidth).map(i=>i.src),rotti,menu,scarica:[...m.querySelectorAll('[data-scarica-file]')].map(a=>a.href),schermo:document.querySelector('#pratiche').offsetTop>=innerHeight,faq:faq.length>0&&JSON.stringify(faq)===JSON.stringify(ld),h1:document.querySelectorAll('h1').length}})()`)
-      check('pagina per gli avvocati a ' + width + 'px: larghezza, immagini, collegamenti, download, domande', s.stretta && !s.rotte.length && !s.rotti.length && s.menu && s.scarica.length === 3 && s.scarica.every(u => u.startsWith(prefix)) && s.schermo && s.faq && s.h1 === 1, s)
-      if (width === 390 || width === 1440) await axe('accessibilità della pagina per gli avvocati a ' + width + 'px')
-    }
-    const avvocati = fs.readFileSync(path.join(site, 'gestionale-avvocati/index.html'), 'utf8')
-    check('pagina per gli avvocati: indirizzo proprio, immagine social assoluta, presente nella sitemap', avvocati.includes('<link rel="canonical" href="https://studio.github.io/tio/gestionale-avvocati/">') && avvocati.includes('content="https://studio.github.io/tio/img/condivisione.png"') && fs.readFileSync(path.join(site, 'sitemap.xml'), 'utf8').includes('<loc>https://studio.github.io/tio/gestionale-avvocati/</loc>'))
     await page('stable', 390, false)
     const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8')
     const staticDownloads = html.match(/<a\b[^>]*data-scarica-file[^>]*>/g) || []

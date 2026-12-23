@@ -3,7 +3,6 @@
 // Avvio (due giri, uno per profilo):
 //   IMMAGINI_PROFILO=ditta  sh scripts/run-smoke.sh <cartella> immagini-sito
 //   IMMAGINI_PROFILO=studio sh scripts/run-smoke.sh <cartella> immagini-sito
-// IMMAGINI_SOLO=avvocati (con il profilo studio) registra soltanto le tre immagini della pagina per gli avvocati.
 // Le immagini WebP finiscono in sito/img e, per quelle usate anche dalla guida, in guida/img.
 const fs = require('node:fs')
 const path = require('node:path')
@@ -299,32 +298,11 @@ function attach({ getWindow, db }) {
     // 1.0.4: priorità diverse, così nelle immagini si vedono la freccia rossa, il trattino giallo e la freccia verde
     db.list('pratiche').forEach((x, i) => db.save('pratiche', { id: x.id, priorita: [2, 1, 0, 1, 2, 0][i % 6] }))
     await js('location.reload()'); await sleep(1800); await pomeriggio()
-    if (process.env.IMMAGINI_SOLO === 'avvocati') { await avvocati(pV); return }
     await foto('panoramica-chiaro', 1700, 1075)
     await foto('readme-panoramica-chiaro', 1816, 1184)
     db.setSettings({ tema: 'scuro' }); await js('location.reload()'); await sleep(1800); await pomeriggio(); await pomeriggio()
     await foto('panoramica-scuro', 1700, 1075)
     await foto('readme-panoramica-scuro', 1816, 1184)
-    db.setSettings({ tema: 'chiaro' }); await js('location.reload()'); await sleep(1800); await pomeriggio()
-    await avvocati(pV)
-  }
-  // pagina «Gestionale per avvocati»: la pratica, il calcolo di un termine con la sospensione feriale, i parametri forensi
-  async function avvocati(pratica) {
-    db.save('pratiche', { id: pratica.id, valore: 24000, giudice: 'Dott.ssa Paola Conti' })
-    await js('location.reload()'); await sleep(1800); await pomeriggio()
-    await clickText('.nav-item', 'Pratiche'); await sleep(600)
-    await js(`[...document.querySelectorAll('.pcard h2')].find(h=>/Verdi/.test(h.textContent)).click()`); await sleep(1000)
-    await foto('avvocati-pratica')
-    await js(`[...document.querySelectorAll('.tabs button')].find(b=>/Udienze|Scadenze|Agenda/.test(b.textContent)).click()`); await sleep(600)
-    await clickText('button', 'Calcola termine'); await sleep(600)
-    await js(`(() => { const s=document.querySelector('.termini select'); const o=[...s.options].find(o=>/ppello/.test(o.textContent)); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,o.value); s.dispatchEvent(new Event('change',{bubbles:true})); return true })()`); await sleep(300)
-    await setVal('.termini input[type=date]', '2026-07-15'); await sleep(500)
-    await foto('avvocati-termini')
-    await esc(); await sleep(500)
-    await clickText('.nav-item', 'Pagamenti'); await clickText('.tabs button', 'Parcelle'); await sleep(500)
-    await clickText('button', 'Nuovo documento'); await sleep(2800)
-    await setVal('select[aria-label="Competenza"]', '110'); await sleep(900)
-    await foto('avvocati-compensi')
   }
 }
 module.exports = { attach }

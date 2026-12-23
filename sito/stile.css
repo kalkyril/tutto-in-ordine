@@ -115,12 +115,6 @@ main > section.eroe { position: relative; min-height: 100vh; min-height: 100svh;
 .vetrina-schede button[aria-selected="true"] { background: var(--paper); color: var(--accent); }
 .vetrina-schede button:focus-visible { outline-offset: -3px; border-radius: 999px; }
 
-/* pagina per gli avvocati: un tema per sezione, testo breve e una schermata grande */
-.tema.tenue { background: var(--bg-deep); }
-.tema .foto-grande { display: block; max-width: var(--largo); margin: clamp(2.5rem, 5vw, 4rem) auto 0; }
-.tema img { width: 100%; border: 1px solid var(--linea); border-radius: clamp(14px, 2vw, 24px); box-shadow: var(--ombra); }
-.altro .funz-griglia { max-width: 42rem; margin: clamp(3rem, 6vw, 4.5rem) auto 0; }
-
 /* ---------- fatti verificabili al posto dei loghi dei clienti ---------- */
 main > section.schermate { padding-top: 0; }
 main > section.prova { padding-bottom: 0; }
