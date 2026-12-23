@@ -6,14 +6,41 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'   # ogni notte la suite completa su macOS: un'instabilità si scopre di notte, non il giorno del rilascio
+
+# Due invii dello stesso tag non devono pubblicare insieme; un rilascio già partito non si interrompe a metà.
+concurrency:
+  group: ${{ startsWith(github.ref, 'refs/tags/v') && format('rilascio-{0}', github.ref_name) || format('verifica-{0}', github.run_id) }}
+  cancel-in-progress: false
 
 jobs:
+  # Su un tag le prove non si ripetono: devono essere già verdi, su Windows e macOS, per lo stesso commit su main.
+  # Il 22/12/2026 la 1.0.8 non è uscita perché GitHub non ha trovato un Mac libero per rifare prove già superate.
+  controllo:
+    name: Commit già verificato su main
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: read }
+    steps:
+      - name: Cerca una verifica verde di questo commit
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          verdi=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success" --jq .total_count)
+          if [ "$verdi" -eq 0 ]; then
+            echo "::error::Nessuna verifica verde su main per $GITHUB_SHA. Attendi che «Verifica e installer» sia verde su Windows e macOS, poi rilancia i job falliti."
+            exit 1
+          fi
+          echo "Commit $GITHUB_SHA già verificato su Windows e macOS." >> "$GITHUB_STEP_SUMMARY"
+
   verifica:
     name: Prove (${{ matrix.os }})
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'schedule' && '["macos-latest"]' || '["windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90   # i minuti macOS valgono 10 volte tanto: un blocco non deve consumare ore
     steps:
@@ -26,6 +53,7 @@ jobs:
       - name: Dipendenze senza vulnerabilità alte
         run: node scripts/controlla-audit.js
       - name: Prove automatiche (calcoli, dati, report, controllo dei tipi, prestazioni)
+        timeout-minutes: 15
         run: |
           mkdir -p "$RUNNER_TEMP/smoke"
           set -o pipefail
@@ -34,6 +62,7 @@ jobs:
         # i tempi della prova di prestazioni finiscono anche negli artefatti «registri-…», per confrontarli nel tempo
         env: { TIO_PRESTAZIONI_RISULTATI: '${{ runner.temp }}/smoke/prestazioni.json' }
       - name: Prove nell'app vera
+        timeout-minutes: 60
         run: sh scripts/run-all-smoke.sh "$RUNNER_TEMP/smoke"
         env: { STRICT: '1' }
         shell: bash
@@ -63,9 +92,12 @@ jobs:
 
   installer:
     name: Installer (${{ matrix.os }})
-    needs: verifica
+    needs: [controllo, verifica]
     # I branch di preparazione e «Run workflow» provano gli stessi installer usati per la release.
-    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/codex/release-') || github.event_name == 'workflow_dispatch'
+    # Uno solo tra «controllo» (tag) e «verifica» (tutto il resto) viene eseguito: l'altro risulta saltato.
+    if: >-
+      ${{ !cancelled() && (needs.controllo.result == 'success' || needs.verifica.result == 'success') &&
+      (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/codex/release-') || github.event_name == 'workflow_dispatch') }}
     strategy:
       fail-fast: false
       matrix:
@@ -82,8 +114,10 @@ jobs:
         shell: bash
       - run: npm run build
       - run: npx electron-builder --publish never
+        timeout-minutes: 30
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }   # nessun certificato: Mac firmato ad-hoc (mac.identity "-"), Windows non firmato
       - name: Prova gli eseguibili impacchettati
+        timeout-minutes: 15
         run: node scripts/run-packaged-smoke.js
       - name: Conserva i risultati dei pacchetti
         if: always()
@@ -116,8 +150,10 @@ jobs:
   pubblica:
     name: Pubblica la Release
     needs: [installer, sito]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Servono tutti gli installer (Windows e macOS). La condizione è esplicita perché «verifica» sui tag è saltata.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.installer.result == 'success' && needs.sito.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v8

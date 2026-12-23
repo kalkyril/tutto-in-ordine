@@ -33,11 +33,13 @@ npm run dist:win     # installer .exe (Windows 64 bit)
 
 **Prima di ogni push di rilascio: `sh scripts/prima-del-rilascio.sh`.** Esegue in locale i passi che fermano la CI (dipendenze, file da pubblicare, prove automatiche) e tutti gli scenari due volte: a velocità normale e in modalità lenta, che imita il computer Windows della CI. Se un controllo fallisce, il commit non è pronto. Il tag si crea soltanto dopo che «Verifica e installer» è verde su Windows e macOS per lo stesso commit.
 
+**Sul tag le prove non si ripetono.** Il job «Commit già verificato su main» cerca una verifica verde, avviata da un push su `main`, per lo stesso commit: se non c'è, non si pubblica nulla. Se il tag è partito troppo presto, aspetta la verifica su `main` e usa **Re-run failed jobs**. Poi servono solo gli installer di Windows e macOS, pochi minuti ciascuno. Prima di questa modifica la 1.0.8 non è uscita perché GitHub non ha trovato un Mac libero per rifare prove già superate. Ogni notte la suite completa gira su macOS.
+
 Ogni push su `main` e ogni pull request avviano le verifiche su Windows e macOS. Prima di inviare il tag, prova il commit candidato su un branch `codex/release-1.0.7` oppure avvia manualmente **Verifica e installer** dal branch che contiene il commit. In entrambi i casi GitHub prova anche gli installer, avvia gli eseguibili impacchettati su Windows e macOS e verifica il sito su Linux. Controlla che tutte le prove siano verdi sullo stesso commit che riceverà il tag. Se il merge su `main` ne crea uno nuovo, avvia **Run workflow** su `main`. Gli artefatti `registri-windows-latest` e `registri-macos-latest` contengono i registri della suite e di Electron. Gli artefatti `prove-pacchetti-*` contengono i risultati dei pacchetti.
 
 1. Per il primo lancio aggiorna la versione (`npm version 1.0.0 --no-git-tag-version`) e lo [storico](CHANGELOG.md), poi salva in Git.
 2. Soltanto al momento della pubblicazione crea e invia il tag: `git tag v1.0.0 && git push origin v1.0.0`.
-3. Su Windows e macOS il workflow esegue `npm test`, l'audit delle dipendenze e tutti gli scenari nell'app vera in modalità stretta. Crea gli installer e avvia gli eseguibili impacchettati con `smoke-packaged`; soltanto se passano pubblica la *Release* con i codici di controllo (`SHA256SUMS.txt`).
+3. Il push su `main` ha già eseguito su Windows e macOS `npm test`, l'audit delle dipendenze e tutti gli scenari nell'app vera in modalità stretta. Con il tag il workflow controlla quell'esito, crea gli installer e avvia gli eseguibili impacchettati con `smoke-packaged`; soltanto se passano pubblica la *Release* con i codici di controllo (`SHA256SUMS.txt`).
 
 Regole:
 
