@@ -91,7 +91,7 @@ async function mappa({ file, conOcr }) {
       for (const a of await page.getAnnotations()) {
         const v = typeof a.fieldValue === 'string' ? a.fieldValue : Array.isArray(a.fieldValue) ? a.fieldValue.join(' ') : a.contentsObj?.str || ''
         if (!v.trim() || !a.rect) continue
-        const [x1, y1, x2, y2] = vp.convertToViewportRectangle(a.rect)
+        const [x1, y1] = vp.convertToViewportPoint(a.rect[0], a.rect[1]), [x2, y2] = vp.convertToViewportPoint(a.rect[2], a.rect[3])
         aggiungi(v.replace(/\s+/g, ' '), { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) }, true)
       }
       testo += '\n'

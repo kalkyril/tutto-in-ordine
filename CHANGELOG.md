@@ -15,6 +15,8 @@ Si installa sopra la 1.0.7: l’archivio resta allo schema 7.
 - **Documenti su due colonne:** tabelle e immagini sono larghe quanto la colonna; prima potevano invadere quella accanto. In fondo non si aggiunge più una riga vuota.
 - **Impostazioni:** spiegazioni e descrizioni, comprese quelle di Backup e sicurezza, usano tutta la larghezza della pagina.
 - **Impostazioni: corretto un difetto sui computer lenti.** Dopo «Salva» il modulo poteva tornare ai valori predefiniti, pur avendo salvato bene: premendo di nuovo «Salva» si sarebbero sovrascritte le impostazioni dello studio. Il difetto era presente dalla 1.0.1.
+- **Anonimizza, corretto un blocco sui PDF con note o campi compilati:** il documento non si apriva e compariva un errore. Ora il testo di note e campi si legge nella sua posizione e si copre come il resto.
+- **Documenti e allegati:** nelle finestre «Collega file alla pratica» e «Scegli gli allegati» si possono scegliere più file insieme. Prima se ne poteva scegliere uno alla volta.
 
 ## Versione 1.0.7 — Dati di nascita nei documenti, intestazione sistemata, preventivo dell’avvocato
 

@@ -34,13 +34,13 @@ module.exports = function registra({ handle, changed, getWindow, scelti, autoriz
   handle('documenti:add', async (praticaId, categoria, oraId) => {
     const scelti = daTest('MNGMNT_TEST_COLLEGA')
     if (scelti) return collegaFile(praticaId, scelti, categoria, oraId)
-    const r = await dialog.showOpenDialog(getWindow(), { title: 'Collega file alla pratica', message: 'I file restano dove sono: TIO ne ricorda la posizione.', properties: ['openFile', 'multiSelection'] })
+    const r = await dialog.showOpenDialog(getWindow(), { title: 'Collega file alla pratica', message: 'I file restano dove sono: TIO ne ricorda la posizione.', properties: ['openFile', 'multiSelections'] })
     return r.canceled ? [] : collegaFile(praticaId, r.filePaths, categoria, oraId)
   })
   // scelta dei file senza collegarli ancora (allegati di un'attività non ancora salvata)
   handle('documenti:scegli', async () => {
     if (process.env.MNGMNT_TEST_ALLEGATI !== undefined && process.env.MNGMNT_TEST) return process.env.MNGMNT_TEST_ALLEGATI.split('|').filter(Boolean)
-    const r = await dialog.showOpenDialog(getWindow(), { title: 'Scegli gli allegati', properties: ['openFile', 'multiSelection'] })
+    const r = await dialog.showOpenDialog(getWindow(), { title: 'Scegli gli allegati', properties: ['openFile', 'multiSelections'] })
     if (!r.canceled) r.filePaths.forEach((file) => scelti.add(file))
     return r.canceled ? [] : r.filePaths
   })
