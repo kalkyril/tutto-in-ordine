@@ -440,6 +440,7 @@ main > section.dati { padding: 0; }
 
 /* ---------- chiusura e piè di pagina ---------- */
 .chiusura { text-align: center; }
+.chiusura-nota { margin-top: clamp(2.5rem, 5vw, 4rem); color: var(--muted); font-size: 0.9375rem; }
 .piede { padding: 2rem var(--bordo) 2.5rem; border-top: 1px solid var(--linea); color: var(--muted); font-size: 0.9375rem; display: grid; gap: 0.9rem; justify-items: center; text-align: center; }
 .piede nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.2rem; }
 .piede-note { font-size: 0.8125rem; max-width: 52rem; text-wrap: pretty; }

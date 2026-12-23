@@ -220,6 +220,10 @@ I calcoli di compensi, termini e importi fiscali sono un aiuto operativo: verifi
 
 Da TIO: **Aiuto › Segnala un problema…** prepara versione, sistema e il registro degli errori (`registro.log`) da allegare. Il registro toglie percorsi e indirizzi, ma un errore può citare altri dati: controllalo prima di condividerlo. Poi apri una segnalazione nella sezione **[Issues](https://github.com/kalkyril/tutto-in-ordine/issues)**, senza dati di clienti reali. TIO non invia nulla da solo.
 
+## Sostenere TIO
+
+TIO è gratis, senza versione Pro e senza funzioni bloccate. Se ti è utile, una stella a questo progetto aiuta altri a trovarlo, e una segnalazione aiuta a migliorarlo. Nessuna delle due è richiesta.
+
 ## Per chi sviluppa
 
 Avvio dai sorgenti, test, creazione degli installer e pubblicazione delle versioni: [SVILUPPO.md](SVILUPPO.md). Novità di ogni versione: [CHANGELOG.md](CHANGELOG.md). TIO è fatto con Electron, React e SQLite e funziona interamente in locale.
