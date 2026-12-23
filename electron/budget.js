@@ -26,6 +26,7 @@ function leggi() {
   }
 }
 
+/** @param {string} azione @param {any} a dati ricevuti dall'interfaccia: ogni campo è convalidato qui sotto */
 function esegui(azione, a = {}) {
   if (!a || typeof a !== 'object' || Array.isArray(a)) throw new Error('Dati non validi')
   if (azione === 'leggi') return leggi()
@@ -91,6 +92,7 @@ async function fileFatture(cartella, { max = 20000, maxProf = 6 } = {}) {
 /**
  * Legge le fatture dai file indicati e aggiunge quelle nuove. Una fattura già letta (stesso contenuto, oppure stesso
  * verso, numero, data e controparte) non si ripete. Restituisce quante sono nuove, già presenti e i file non leggibili.
+ * @param {string[]} percorsi @param {any} mieiCodici @param {(stato: any) => void} avanza
  */
 async function leggiFatture(percorsi, mieiCodici, avanza = () => {}) {
   const esito = { nuove: 0, gia: 0, errori: [] }

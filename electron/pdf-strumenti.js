@@ -10,8 +10,9 @@ const path = require('node:path')
 const MAX_BYTE = 2 * 1024 * 1024 * 1024 // oltre non si riesce a tenere il file in memoria
 const SCALA_IMMAGINE = 2 // 144 dpi per le pagine ricostruite come immagini
 
+/** @typedef {(fatto: number, totale: number, fase: string) => void} Avanza */
 /** Errore con un codice che l'interfaccia riconosce (PDF_PASSWORD: chiedere la password; PDF_PASSWORD_ERRATA: richiederla). */
-function errore(codice, messaggio) { const e = new Error(`${codice}: ${messaggio}`); e.codice = codice; return e }
+function errore(codice, messaggio) { const e = /** @type {Error & { codice?: string }} */ (new Error(`${codice}: ${messaggio}`)); e.codice = codice; return e }
 
 function leggi(file) {
   let st
@@ -27,7 +28,7 @@ function leggi(file) {
 async function apriPdfjs(dati, password) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const base = path.dirname(require.resolve('pdfjs-dist/package.json')).replace(/app\.asar([\\/])/, 'app.asar.unpacked$1') + path.sep
-  const task = pdfjs.getDocument({ data: new Uint8Array(dati), password: password || undefined, isEvalSupported: false, useSystemFonts: false, disableFontFace: true, maxImageSize: 40000000,
+  const task = pdfjs.getDocument({ data: new Uint8Array(dati), password: password || undefined, useSystemFonts: false, disableFontFace: true, maxImageSize: 40000000,
     standardFontDataUrl: base + 'standard_fonts/', cMapUrl: base + 'cmaps/', cMapPacked: true })
   try { return { task, doc: await task.promise } }
   catch (e) {
@@ -57,6 +58,7 @@ async function disegnaPagina(doc, numero, { larghezza = 0, scala = 1, rotazione 
 /**
  * Apre un PDF con pdf-lib. Se è protetto o pdf-lib non riesce a leggerlo, lo ricostruisce come immagini con pdf.js
  * (`rasterizzato: true`). `avanza(fatto, totale, fase)` segue la ricostruzione, che su documenti lunghi richiede tempo.
+ * @param {string} file @param {{ password?: string, avanza?: Avanza }} [opzioni]
  */
 async function apri(file, { password = '', avanza = () => {} } = {}) {
   const { PDFDocument } = require('pdf-lib')
@@ -78,7 +80,8 @@ async function apri(file, { password = '', avanza = () => {} } = {}) {
 
 const salva = async (doc, uscita) => { const dati = await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false }); fs.writeFileSync(uscita, dati); return dati.length }
 
-/** Unisce più PDF, nell'ordine dato, in un file solo. `file`: [{ percorso, password? }]. */
+/** Unisce più PDF, nell'ordine dato, in un file solo. `file`: [{ percorso, password? }].
+ * @param {any} richiesta @param {Avanza} avanza */
 async function unisci({ file, uscita }, avanza = () => {}) {
   const { PDFDocument } = require('pdf-lib')
   if (!Array.isArray(file) || file.length < 2) throw new Error('Servono almeno due PDF da unire')
@@ -115,6 +118,7 @@ function leggiIntervalli(testo, totale) {
 /**
  * Divide un PDF. `modo`: 'pagine' (un file per pagina), 'ogni' (un file ogni `ogni` pagine), 'intervalli' (un file per
  * intervallo; con `unico` un file solo con tutte le pagine indicate). I file vanno in `cartella` con il nome dell'originale.
+ * @param {any} richiesta @param {Avanza} avanza
  */
 async function dividi({ percorso, password, modo, ogni, intervalli, unico, cartella }, avanza = () => {}) {
   const { PDFDocument } = require('pdf-lib')
@@ -218,6 +222,7 @@ function disegnaNumero(page, testo, n, f) {
  * { fonte, n (pagina da 0), rot (rotazione in più: 0, 90, 180, 270), elementi } oppure { bianca: true, w, h, elementi };
  * `numeri`: { posizione, formato ('n' | 'n/t' | 'pagina'), pt, da } oppure null.
  * Se le pagine sono quelle dell'unica fonte, nello stesso ordine, si modifica il documento com'è: restano segnalibri e moduli.
+ * @param {any} richiesta @param {Avanza} avanza
  */
 async function modifica({ fonti, pagine, numeri, uscita }, avanza = () => {}) {
   const { PDFDocument, StandardFonts, degrees } = require('pdf-lib')

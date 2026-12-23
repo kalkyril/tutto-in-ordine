@@ -15,7 +15,7 @@ async function apriPdf(file) {
   // font standard (Helvetica, Times… non incorporati) e CMap: senza, pdf.js disegnerebbe con font sostitutivi di larghezza diversa
   // e il testo sull'immagine non starebbe dove dicono le posizioni, cioè sotto i riquadri
   const base = path.dirname(require.resolve('pdfjs-dist/package.json')).replace(/app\.asar([\\/])/, 'app.asar.unpacked$1') + path.sep
-  const task = pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(file)), isEvalSupported: false, useSystemFonts: false, disableFontFace: true, maxImageSize: 40000000,
+  const task = pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(file)), useSystemFonts: false, disableFontFace: true, maxImageSize: 40000000,
     // pdf.js vuole la barra «/» in fondo anche su Windows (con «\» rifiuta l'indirizzo): Node legge comunque i percorsi misti
     standardFontDataUrl: base + 'standard_fonts/', cMapUrl: base + 'cmaps/', cMapPacked: true })
   const doc = await task.promise
@@ -61,9 +61,9 @@ async function mappa({ file, conOcr }) {
         testo += aCapo ? '\n' : ' '
       }
       const contenuto = await page.getTextContent()
-      const conTesto = contenuto.items.some((it) => (it.str || '').trim())
+      const conTesto = contenuto.items.some((/** @type {any} */ it) => (it.str || '').trim())
       if (conTesto && !conOcr) {
-        for (const it of contenuto.items) {
+        for (const it of /** @type {any[]} */ (contenuto.items)) {
           const t = pdfjs.Util.transform(vp.transform, it.transform)
           const alt = Math.hypot(t[2], t[3]) || it.height || 10
           const w = Math.max(it.width * vp.scale, 1), str = it.str || ''

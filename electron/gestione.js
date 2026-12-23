@@ -60,6 +60,7 @@ function estendiUsciteRicorrenti(adesso = oggi(), anticipo = 30) {
     return creati
   })
 }
+/** @param {string} azione @param {any} a dati ricevuti dall'interfaccia: ogni campo è convalidato qui sotto */
 function esegui(azione, a = {}) {
   if (!a || typeof a !== 'object' || Array.isArray(a)) throw new Error('Dati non validi')
   const sql=db.getDb()

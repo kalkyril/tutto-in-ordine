@@ -17,9 +17,9 @@ function spiegaAccessoNegato(error, piattaforma = process.platform) {
   const p = piattaforma === 'win32' ? path.win32 : path.posix
   const file = (String(error?.message || '').match(/'([^']+)'/) || [])[1]
   const dove = file ? ` in «${p.extname(file) ? p.dirname(file) : file}»` : ''
-  const spiegato = new Error(piattaforma === 'win32'
+  const spiegato = /** @type {NodeJS.ErrnoException} */ (new Error(piattaforma === 'win32'
     ? `Windows non permette a TIO di scrivere${dove}. Se è attivo «Accesso alle cartelle controllato» (Sicurezza di Windows › Protezione da virus e minacce › Protezione ransomware), aggiungi TIO tra le app consentite oppure scegli un'altra cartella.`
-    : `Non hai i permessi per scrivere${dove}: scegli un'altra cartella.`)
+    : `Non hai i permessi per scrivere${dove}: scegli un'altra cartella.`))
   spiegato.code = error?.code || 'EACCES'
   return spiegato
 }

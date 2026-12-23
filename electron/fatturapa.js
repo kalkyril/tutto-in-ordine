@@ -49,7 +49,8 @@ const imp = (n) => r2(n).toFixed(2)
 const prezzo = (n) => { const v = Math.round((Number(n) || 0) * 1e6) / 1e6; const s = v.toFixed(6).replace(/0{1,4}$/, ''); return /\.\d$/.test(s) ? s + '0' : s }
 const qta = (n) => (Number(n) || 0).toFixed(2)
 
-/** Sede da campi separati o da «CAP Città (PR)». */
+/** Sede da campi separati o da «CAP Città (PR)».
+ * @param {{ indirizzo?: any, cap?: any, citta?: any, provincia?: any, capCitta?: any }} campi */
 function sede({ indirizzo, cap, citta, provincia, capCitta }) {
   let c = cap, comune = citta, pr = provincia
   if (capCitta && (!c || !comune)) {
@@ -77,6 +78,7 @@ function progressivo(p) {
  * opzioni = { tipoDocumento, regime, tipoCassa, natura, codiceDestinatario, pecDestinatario, tipoRitenuta, causaleRitenuta,
  *             cedente: { denominazione | nome, cognome }, cessionario: { denominazione | nome, cognome }, scadenza, iban }
  * Restituisce { xml, nomeFile, errori: [], avvisi: [] }: con errori il file non va prodotto.
+ * @param {{ parcella: any, voci?: any[], cliente?: any, studio?: any, opzioni?: any, collegata?: any }} dati
  */
 function genera({ parcella: p, voci = [], cliente, studio = {}, opzioni: o = {}, collegata = null }) {
   const errori = [], avvisi = []

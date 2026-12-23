@@ -128,6 +128,7 @@ const W_SOTTOLINEATURA = { doppia: 'double', punteggiata: 'dotted', tratteggiata
 /** <w:spacing> del paragrafo con interlinea e spazi indicati (twip: 1 pt = 20; riga singola = 240). */
 const wSpaziatura = (b) => (b.interlinea !== undefined || b.spazioPrima !== undefined || b.spazioDopo !== undefined
   ? `<w:spacing${b.spazioPrima !== undefined ? ` w:before="${Math.round(b.spazioPrima * 20)}"` : ''}${b.spazioDopo !== undefined ? ` w:after="${Math.round(b.spazioDopo * 20)}"` : ''}${b.interlinea !== undefined ? ` w:line="${Math.round(b.interlinea * 240)}" w:lineRule="auto"` : ''}/>` : '')
+/** @param {any} r @param {{ pt?: number, font?: string }} [base] */
 function wRun(r, { pt, font } = {}) {
   const size = r.pt || pt
   const pr = [font ? `<w:rFonts w:ascii="${xml(font)}" w:hAnsi="${xml(font)}" w:cs="${xml(font)}"/>` : '', r.b ? '<w:b/>' : '', r.i ? '<w:i/>' : '', r.s ? '<w:strike/>' : '', r.c ? `<w:color w:val="${r.c}"/>` : '', size ? `<w:sz w:val="${Math.round(size * 2)}"/><w:szCs w:val="${Math.round(size * 2)}"/>` : '', r.u ? `<w:u w:val="${W_SOTTOLINEATURA[r.us] || 'single'}"${r.uc ? ` w:color="${r.uc}"` : ''}/>` : '', r.hl ? `<w:shd w:val="clear" w:color="auto" w:fill="${r.hl}"/>` : ''].join('')

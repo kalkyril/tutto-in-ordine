@@ -256,6 +256,7 @@ function autoBackupIfDue(settings, defaultFolder = null, now = Date.now(), optio
     return null
   }
 }
+// @ts-expect-error il controllo dei tipi non unisce questo oggetto con i module.exports.… aggiunti più sotto
 module.exports = { run, restore, inspect, isBackup, autoBackupIfDue, cryptFile }
 
 function background(data) {

@@ -271,7 +271,7 @@ function applySettings(s) {
   if (s.aggiornamenti_controllo !== false) controllaAggiornamenti().catch(() => {}) // appena attivato, senza aspettare il prossimo giro
   try {
     if (!isTest && process.platform !== 'linux' && app.getLoginItemSettings().openAtLogin !== !!s.avvia_al_login) {
-      app.setLoginItemSettings({ openAtLogin: !!s.avvia_al_login, openAsHidden: true })
+      app.setLoginItemSettings(/** @type {any} */ ({ openAtLogin: !!s.avvia_al_login, openAsHidden: true })) // openAsHidden: opzione tolta da Electron, oggi ignorata
     }
   } catch { /* non supportato */ }
 }
@@ -346,7 +346,7 @@ function buildMenu() {
       { label: 'Mostra il registro degli errori', click: () => { const f = require('./registro').percorso(); if (f && fs.existsSync(f)) shell.showItemInFolder(f) } },
     ] },
   ]
-  Menu.setApplicationMenu(Menu.buildFromTemplate(tpl))
+  Menu.setApplicationMenu(Menu.buildFromTemplate(/** @type {Electron.MenuItemConstructorOptions[]} */ (tpl)))
   // menu del Dock (clic destro sull'icona): le azioni più frequenti anche con la finestra chiusa
   if (isMac && app.dock) {
     const daFuori = (id) => () => comandoDaFuori(id)
@@ -434,7 +434,7 @@ app.whenReady().then(() => {
   createTray()
   updateBadge()
 
-  const startupHidden = process.argv.includes('--hidden') || app.getLoginItemSettings().wasOpenedAsHidden
+  const startupHidden = process.argv.includes('--hidden') || /** @type {any} */ (app.getLoginItemSettings()).wasOpenedAsHidden
   if (startupHidden && getWindow()) getWindow().once('ready-to-show', () => getWindow()?.hide())
 
   let sincronizzando = false

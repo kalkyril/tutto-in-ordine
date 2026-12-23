@@ -53,7 +53,7 @@ async function comprimi({ file, uscita, livello, password }) {
 
   // 1) immagini
   const oggetti = ctx.enumerateIndirectObjects()
-  const immagini = oggetti.filter(([, o]) => o instanceof PDFRawStream && nomeStr(nome(o.dict, 'Subtype')) === '/Image')
+  const immagini = /** @type {[any, any][]} */ (oggetti).filter(([, o]) => o instanceof PDFRawStream && nomeStr(nome(o.dict, 'Subtype')) === '/Image')
   esito.immagini = immagini.length
   let n = 0
   for (const [ref, o] of immagini) {
@@ -63,7 +63,7 @@ async function comprimi({ file, uscita, livello, password }) {
       if (!w || !h || w * h > 60e6 || nome(d, 'ImageMask')?.toString() === 'true' || nome(d, 'Decode')) continue
       // spazio colore: RGB o grigi (anche ICC con 1 o 3 componenti); CMYK, Lab, indicizzati e maschere restano come sono
       let cs = nome(d, 'ColorSpace'), comp = 0
-      if (cs instanceof PDFArray) { const a = cs.asArray(); const t = nomeStr(a[0]); if (t === '/ICCBased') { const icc = ctx.lookup(a[1]); comp = icc ? numero(icc.dict, 'N') : 0 } else comp = 0 }
+      if (cs instanceof PDFArray) { const a = cs.asArray(); const t = nomeStr(a[0]); if (t === '/ICCBased') { const icc = ctx.lookup(a[1]); comp = icc ? numero(/** @type {any} */ (icc).dict, 'N') : 0 } else comp = 0 }
       else { const t = nomeStr(cs); comp = t === '/DeviceRGB' ? 3 : t === '/DeviceGray' ? 1 : 0 }
       if (comp !== 1 && comp !== 3) continue
       let immagine = null

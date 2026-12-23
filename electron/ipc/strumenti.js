@@ -238,6 +238,7 @@ module.exports = function registra({ handle, changed, getWindow, autorizza }) {
 
   // documento anonimizzato: nuovo file da testo, oppure copia del .docx originale con le sostituzioni (impaginazione intatta)
   // contenuto della copia anonimizzata: Word e PDF con l'impaginazione originale, gli altri formati dal testo
+  /** @param {any} richiesta */
   async function copiaAnonimizzata({ formato, documento: d, sorgente, sostituzioni }) {
     if (formato === 'docx-originale') {
       const a = aperti.get(Number(sorgente))
@@ -370,7 +371,7 @@ module.exports = function registra({ handle, changed, getWindow, autorizza }) {
     const dest = await scegliDestinazione(nome, 'docx')
     return dest ? scrivi(dest, buf) : null
   })
-  handle('modelli:creaDaWord', async ({ id, valori, nome, praticaId } = {}) => {
+  handle('modelli:creaDaWord', async (/** @type {any} */ { id, valori, nome, praticaId } = {}) => {
     const r = word().compila(id, valori && typeof valori === 'object' ? valori : {})
     const pratica = praticaId ? db.get('pratiche', Number(praticaId)) : null
     let dest
@@ -389,7 +390,7 @@ module.exports = function registra({ handle, changed, getWindow, autorizza }) {
   })
 
   // documento da un modello: tutti i formati tranne il PDF, che passa dalla stampa isolata (pdf:print)
-  handle('modelli:esporta', async ({ nome, formato, documento: d, praticaId } = {}) => {
+  handle('modelli:esporta', async (/** @type {any} */ { nome, formato, documento: d, praticaId } = {}) => {
     if (!documento.FORMATI.includes(formato)) throw new Error('Formato non supportato')
     const dati = documento.genera(formato, { ...d, autore: require('../autore').autoreDocumento(db.getSettings().studio) })
     const pratica = praticaId ? db.get('pratiche', Number(praticaId)) : null
@@ -408,4 +409,4 @@ module.exports = function registra({ handle, changed, getWindow, autorizza }) {
     return dest
   })
 }
-module.exports.rtfTesto = rtfTesto
+Object.assign(module.exports, { rtfTesto })

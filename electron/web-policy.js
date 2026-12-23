@@ -8,6 +8,7 @@ function isAppUrl(value, development = false) {
     return development ? url.origin === 'http://localhost:5173' : stessoFile(url.href.split(/[?#]/)[0], appPage)
   } catch { return false }
 }
+/** @param {Electron.Session} session @param {(contents: Electron.WebContents) => boolean} canWriteClipboard */
 function denyUnusedPermissions(session, canWriteClipboard = () => false) {
   // soltanto la pagina dell'app: copia negli appunti e elenco dei font installati (scelta del carattere nei modelli)
   const CONSENTITI = new Set(['clipboard-sanitized-write', 'local-fonts'])

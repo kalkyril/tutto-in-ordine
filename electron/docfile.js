@@ -12,6 +12,7 @@ const { safeName } = require('./files')
 const validation = require('./validation')
 
 let documentiUtente = null // cartella di base passata all'avvio: «Documenti», su Windows la cartella utente (vedi cartelle-utente.js)
+/** @param {{ documenti?: string }} [opzioni] */
 const init = ({ documenti } = {}) => { documentiUtente = documenti || null }
 
 const isFile = (p) => { try { return fs.statSync(p).isFile() } catch { return false } }

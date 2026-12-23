@@ -21,7 +21,7 @@ function progetto(repository) {
 /** Progetto configurato per questa copia di TIO (nei test si può indicare con MNGMNT_TEST_REPO). */
 function progettoConfigurato() {
   if (process.env.MNGMNT_TEST) return process.env.MNGMNT_TEST_REPO ? progetto(process.env.MNGMNT_TEST_REPO) : null // le prove non chiedono mai al GitHub vero
-  try { return progetto(require('../package.json').repository) } catch { return null }
+  try { return progetto(/** @type {any} */ (require('../package.json')).repository) } catch { return null }
 }
 
 function analizza(v) {

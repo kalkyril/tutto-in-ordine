@@ -61,7 +61,7 @@ function init(cartella, versione) {
   scrivi('avvio', descriviSistema(versione))
   // si osserva senza cambiare il comportamento predefinito di Electron in caso di errore grave
   process.on('uncaughtExceptionMonitor', (e) => scrivi('errore grave', e?.stack || e))
-  process.on('unhandledRejection', (e) => { console.error(e); scrivi('promessa non gestita', e?.stack || e) })
+  process.on('unhandledRejection', (/** @type {any} */ e) => { console.error(e); scrivi('promessa non gestita', e?.stack || e) })
   sorvegliaBlocchi()
 }
 

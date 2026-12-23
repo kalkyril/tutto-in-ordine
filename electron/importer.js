@@ -186,7 +186,7 @@ const dividiNomi = (v) => String(v || '').split(/\s*(?:;|\n|\||\s\/\s)\s*/).map(
 function colonneExtra(intestazioni, riga, mappatura, opzioni = {}, escluse = new Set()) {
   if (opzioni.colonneExtra === false || !Array.isArray(intestazioni)) return []
   const usate = new Set([...escluse, ...Object.values(mappatura).filter((x) => x !== undefined && x !== null).map(Number)])
-  return intestazioni.map((h, i) => [String(h || '').trim(), String(riga[i] ?? '').trim(), i]).filter(([h, v, i]) => h && v && !usate.has(i) && v.length <= 2000).map(([h, v]) => `${h}: ${v}`)
+  return /** @type {[string, string, number][]} */ (intestazioni.map((h, i) => [String(h || '').trim(), String(riga[i] ?? '').trim(), i])).filter(([h, v, i]) => h && v && !usate.has(i) && v.length <= 2000).map(([h, v]) => `${h}: ${v}`)
 }
 
 // ---------------- importazione ----------------

@@ -93,7 +93,8 @@ function cercaNeiDocumenti(q, limite = 8) {
     .map((r) => ({ kind: 'documento', id: r.id, pratica_id: r.pratica_id, title: r.nome, sub: brano(r.testo, testo) || 'Contenuto del documento', color: r.colore, nelTesto: true }))
 }
 
-module.exports = { estrai, indicizzaPendenti, cercaNeiDocumenti, brano, emlTesto }
+// @ts-expect-error il controllo dei tipi non unisce questo oggetto con i module.exports.… aggiunti più sotto
+module.exports = { estrai, estraiFileAsync, indicizzaPendenti, cercaNeiDocumenti, brano, emlTesto }
 
 let running = false
 function estraiFileAsync(file, name, ocr = false) {
@@ -157,7 +158,6 @@ async function indicizzaPdfPendenti(max = 2) {
     return pending.size > 0
   } finally { running = false }
 }
-module.exports.estraiFileAsync = estraiFileAsync
 module.exports.indicizzaDocumento = indicizzaDocumento
 module.exports.indicizzaPdfPendenti = indicizzaPdfPendenti
 module.exports.indicizzaPendentiAsync = indicizzaPdfPendenti

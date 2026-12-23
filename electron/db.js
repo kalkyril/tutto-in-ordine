@@ -216,7 +216,7 @@ function open(dir, { restoring = false } = {}) {
   db.exec('PRAGMA busy_timeout = 10000;') // prima di tutto: attende invece di fallire se l'archivio è momentaneamente bloccato
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
   if (db.prepare('PRAGMA user_version').get().user_version > SCHEMA_VERSION) {
-    const error = new Error('Archivio creato con una versione più recente: aggiorna TIO prima di aprirlo')
+    const error = /** @type {NodeJS.ErrnoException} */ (new Error('Archivio creato con una versione più recente: aggiorna TIO prima di aprirlo'))
     error.code = 'ARCHIVE_NEWER_VERSION'; throw error
   }
   db.exec('BEGIN IMMEDIATE')
@@ -886,6 +886,7 @@ function openForBackup(dir) {
   db.exec('PRAGMA busy_timeout = 10000')
 }
 
+// @ts-expect-error il controllo dei tipi non unisce questo oggetto con i module.exports.… aggiunti più sotto
 module.exports = { openForBackup,
   getRecoveryResult: () => recoveryResult,
   open, close, isolaArchivioDanneggiato, verificaIntegrita, getDb, getDataDir, list, get, save, salvaContatto, eliminaContatto, salvaPraticaDaModulo, remove, transaction, localNow,

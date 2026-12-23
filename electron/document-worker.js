@@ -25,19 +25,19 @@ async function extract({ file, name, ocr = false }) {
       return { text: (await recognize(file)).slice(0, 2 * 1024 * 1024), status: 'ocr' }
     }
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
-    const task = pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(file)), isEvalSupported: false, useSystemFonts: true, disableFontFace: true, maxImageSize: 40000000 })
+    const task = pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(file)), useSystemFonts: true, disableFontFace: true, maxImageSize: 40000000 })
     const doc = await task.promise
     try {
       if (doc.numPages > (ocr ? 20 : 1000)) throw new Error(ocr ? 'L’OCR supporta PDF fino a 20 pagine. Dividi il documento in parti più piccole.' : 'Il PDF supera il limite di 1.000 pagine')
       const parts = []; let length = 0, usedOcr = false
       for (let i = 1; i <= doc.numPages; i++) {
         const page = await doc.getPage(i), content = await page.getTextContent()
-        let text = content.items.map((item) => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('')
+        let text = content.items.map((/** @type {any} */ item) => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('')
         if (ocr && text.trim().length < 20) {
           let viewport = page.getViewport({ scale: 2 })
           const factor = Math.min(1, 2400 / Math.max(viewport.width, viewport.height)); viewport = page.getViewport({ scale: 2 * factor })
           const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height))
-          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise
+          await page.render(/** @type {any} */ ({ canvasContext: canvas.getContext('2d'), viewport })).promise
           text = await recognize(canvas.toBuffer('image/png')); usedOcr = true
         }
         parts.push(text); length += text.length; page.cleanup()

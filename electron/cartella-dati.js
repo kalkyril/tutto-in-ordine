@@ -7,7 +7,8 @@ const NOME = 'TIO'
 const PRECEDENTI = ['MNGMNT', 'LARA Studio']
 const haDati = (d) => fs.existsSync(path.join(d, 'mngmnt.db')) || fs.existsSync(path.join(d, 'lara.db'))
 
-/** Restituisce la cartella da usare; se serve copia i dati della versione precedente. `log` riceve gli errori di copia. */
+/** Restituisce la cartella da usare; se serve copia i dati della versione precedente. `log` riceve gli errori di copia.
+ * @param {string} base @param {(messaggio: string) => void} log */
 function preparaCartellaDati(base, log = () => {}) {
   const nuova = path.join(base, NOME)
   if (haDati(nuova)) return { cartella: nuova, copiataDa: null }

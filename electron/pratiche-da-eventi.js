@@ -50,7 +50,7 @@ function analizzaEvento(ev) {
   for (const riga of descr.split(/\r?\n|\s\|\s/)) {
     const m = /^\s*([A-Za-zÀ-ú .°]{1,32}?)\s*[:=]\s*(.+?)\s*$/.exec(riga)
     if (!m) continue
-    const k = chiaveEtichetta(m[1]), voce = ETICHETTE.find(([, re]) => re.test(k))
+    const k = chiaveEtichetta(m[1]), voce = ETICHETTE.find(([, re]) => /** @type {RegExp} */ (re).test(k))
     if (voce && !campi[voce[0]]) campi[voce[0]] = spazi(m[2])
   }
   const tutto = [titolo, descr, luogo].join('\n')

@@ -65,7 +65,7 @@ function recover(dir) {
     fs.rmSync(staging, { recursive: true, force: true })
     return { recovered: state.status === 'pending' }
   } catch (error) {
-    const wrapped = new Error('Ripristino interrotto: impossibile completare il recupero. File conservati in ' + dir + '. ' + error.message)
+    const wrapped = /** @type {NodeJS.ErrnoException} */ (new Error('Ripristino interrotto: impossibile completare il recupero. File conservati in ' + dir + '. ' + error.message))
     wrapped.code = 'RESTORE_RECOVERY_REQUIRED'
     throw wrapped
   }

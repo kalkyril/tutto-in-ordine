@@ -80,7 +80,7 @@ module.exports = function registra({ handle, changed, runAlertCheck, controllaAg
     const template = voci.map((v) => v === '-' || v?.separatore ? { type: 'separator' }
       : { label: String(v?.label ?? '').slice(0, 80), enabled: v?.disattiva !== true, click: () => { scelto = String(v.id) } })
     let scelto = null
-    Menu.buildFromTemplate(template).popup({ window: BrowserWindow.getFocusedWindow() || undefined, callback: () => setTimeout(() => resolve(scelto), 30) })
+    Menu.buildFromTemplate(/** @type {Electron.MenuItemConstructorOptions[]} */ (template)).popup({ window: BrowserWindow.getFocusedWindow() || undefined, callback: () => setTimeout(() => resolve(scelto), 30) })
   }))
   handle('alerts:check', () => { runAlertCheck(); return true })
   handle('alerts:test', () => runAlertCheck(true))
