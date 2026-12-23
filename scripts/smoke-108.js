@@ -107,7 +107,8 @@ function attach({ getWindow, db }) {
       await clickText('.anon-voci-barra button', 'Tutte'); await sleep(500)
       check('«Tutte»: di nuovo tutto anonimizzato', (await pii()).length >= 9, JSON.stringify(await pii()))
       await js(`[...document.querySelectorAll('.anon-gruppo li button')].find(b=>/Paola Verdi/.test(b.textContent)).click()`); await sleep(500)
-      check('un clic sulla voce la mostra nel testo', await js(`document.querySelector('.pii.trovato')?.textContent`) === 'Paola Verdi')
+      // l'evidenziazione arriva dopo due fotogrammi: con la finestra di prova coperta il sistema li rallenta
+      check('un clic sulla voce la mostra nel testo', await attendi(() => js(`document.querySelector('.pii.trovato')?.textContent === 'Paola Verdi'`), 8000))
       await js(`[...document.querySelectorAll('.anon-testo .pii')].find(b=>b.textContent==='Paola Verdi').click()`); await sleep(300)
       await setVal('.anon-pop-tag select', 'ORG'); await sleep(500)
       check('categoria corretta dal testo', /SOCIETA/.test(await js(`[...document.querySelectorAll('.anon-testo .pii')].find(b=>b.textContent==='Paola Verdi').dataset.ph`)))
