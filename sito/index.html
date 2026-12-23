@@ -5,13 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TIO — Tutto In Ordine: gestionale gratuito per studi legali, professionisti e ditte</title>
 <meta name="description" content="TIO, Tutto In Ordine: un’app sola per clienti, pratiche e commesse, agenda con avvisi, documenti, fatture, pagamenti, budget ed Editor PDF. Gratis, open source, i dati restano sul tuo computer. Provala nella pagina.">
-<meta name="theme-color" content="#3d0012">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:title" content="TIO — Tutto In Ordine">
 <meta property="og:description" content="Un’app sola per tutto il lavoro di studi legali, professionisti e ditte. Gratis, i dati restano sul tuo computer.">
-<meta property="og:image" content="img/panoramica-chiaro.webp">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="it_IT">
+<meta property="og:site_name" content="TIO — Tutto In Ordine">
+<meta property="og:image" content="img/condivisione.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TIO, Tutto In Ordine: il tuo lavoro, sul tuo computer. La Panoramica dell’app.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/favicon.png" type="image/png">
 <link rel="preload" href="font/literata-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="stile.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TIO — Tutto In Ordine","alternateName":"TIO","applicationCategory":"BusinessApplication","operatingSystem":"macOS 13 o successivo, Windows 10, Windows 11","inLanguage":"it","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"description":"Gestionale gratuito e open source per studi legali, liberi professionisti e ditte individuali. L’archivio resta sul computer."}
+</script>
 <script src="config.js"></script>
 <script defer src="pagina.js"></script>
 </head>
@@ -27,23 +38,44 @@
     <a href="#installare">Installare</a>
     <a href="#domande">Domande</a>
   </nav>
-  <a class="barra-github" href="#installare" data-github=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+  <div class="barra-azioni">
+    <a class="barra-github" href="#installare" data-github=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="barra-scarica" href="#installare">Scarica</a>
+  </div>
   </div>
 </header>
 
 <main id="contenuto">
 
   <section class="eroe" aria-labelledby="titolo-eroe">
-    <h1 id="titolo-eroe"><span class="iniziale">T</span>utto <span class="iniziale">I</span>n <span class="iniziale">O</span>rdine</h1>
-    <p class="eroe-frase">Il tuo lavoro, <em>sul tuo computer.</em></p>
-    <p class="eroe-testo">Clienti, pratiche, agenda, documenti, fatture, pagamenti e budget in un’app sola. Per studi legali, liberi professionisti e ditte individuali.</p>
+    <p class="eroe-pillola">Gratis e open source, licenza MIT, nessun account</p>
+    <h1 id="titolo-eroe">Il tuo lavoro, <em>sul tuo computer.</em></h1>
+    <p class="eroe-testo">TIO, Tutto In Ordine: clienti, pratiche, agenda, documenti, fatture e budget in un’app sola. Per studi legali, liberi professionisti e ditte individuali.</p>
     <div class="eroe-azioni">
-      <a class="pulsante" href="#installare" data-scarica-os="mac" data-scarica-file="macArm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>Mac Apple Silicon</a>
-      <a class="pulsante" href="#installare" data-scarica-os="mac" data-scarica-file="macIntel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>Mac Intel</a>
-      <a class="pulsante" href="#installare" data-scarica-os="windows" data-scarica-file="windows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.6 10.3 4.6v6.9H3zM11.3 4.45 21 3v8.5h-9.7zM3 12.5h7.3v6.9L3 18.4zM11.3 12.5H21V21l-9.7-1.45z"/></svg>Windows</a>
+      <details class="scarica" data-scarica>
+        <summary class="pulsante"><span data-scarica-etichetta>Scarica TIO</span></summary>
+        <div class="scarica-menu">
+        <a class="scarica-voce" href="#installare" data-scarica-os="mac" data-scarica-file="macArm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>Mac Apple Silicon</a>
+        <a class="scarica-voce" href="#installare" data-scarica-os="mac" data-scarica-file="macIntel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>Mac Intel</a>
+        <a class="scarica-voce" href="#installare" data-scarica-os="windows" data-scarica-file="windows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.6 10.3 4.6v6.9H3zM11.3 4.45 21 3v8.5h-9.7zM3 12.5h7.3v6.9L3 18.4zM11.3 12.5H21V21l-9.7-1.45z"/></svg>Windows</a>
+          <p>Mac: menu Apple › Informazioni su questo Mac dice se il chip è Apple o Intel.</p>
+        </div>
+      </details>
+      <a class="pulsante secondario" href="#demo">Prova la demo</a>
     </div>
-    <p class="eroe-nota" data-nota-download><a class="collegamento" href="#demo">Provala qui, senza installare nulla</a> · macOS 13 o successivo, Windows 10 e 11</p>
-    <p class="eroe-sempre">Gratis. Senza account. Senza abbonamento.</p>
+    <p class="eroe-nota" data-nota-download>macOS 13 o successivo, Windows 10 e 11</p>
+    <!-- schermate vere dell'app con dati inventati; senza JavaScript resta la prima, senza schede -->
+    <div class="vetrina" data-vetrina>
+      <div class="vetrina-schede" role="tablist" aria-label="Schermate di TIO" hidden>
+        <button type="button" role="tab" id="scheda-panoramica" aria-controls="schermata" aria-selected="true" data-schermata="img/funzione-panoramica.webp" data-alt="La Panoramica di TIO: scadenze, compiti, lavori in corso e quanto resta da incassare">Panoramica</button>
+        <button type="button" role="tab" id="scheda-pratiche" aria-controls="schermata" aria-selected="false" tabindex="-1" data-schermata="img/funzione-lavoro.webp" data-alt="Una commessa aperta in TIO, con dettagli, scadenze, compiti e cronologia">Pratiche</button>
+        <button type="button" role="tab" id="scheda-agenda" aria-controls="schermata" aria-selected="false" tabindex="-1" data-schermata="img/funzione-agenda.webp" data-alt="L’agenda di TIO con gli impegni della settimana">Agenda</button>
+        <button type="button" role="tab" id="scheda-fatture" aria-controls="schermata" aria-selected="false" tabindex="-1" data-schermata="img/funzione-fatture.webp" data-alt="I pagamenti in TIO: preventivi, fatture e quanto è già incassato">Fatture</button>
+        <button type="button" role="tab" id="scheda-budget" aria-controls="schermata" aria-selected="false" tabindex="-1" data-schermata="img/funzione-budget.webp" data-alt="Il Budget di TIO con il saldo dei conti e la previsione a dodici mesi">Budget</button>
+        <button type="button" role="tab" id="scheda-strumenti" aria-controls="schermata" aria-selected="false" tabindex="-1" data-schermata="img/strumento-pdf.webp" data-alt="L’Editor PDF di TIO con le miniature delle pagine">Strumenti</button>
+      </div>
+      <div class="vetrina-cornice" id="schermata"><img src="img/funzione-panoramica.webp" width="1600" height="1012" fetchpriority="high" alt="La Panoramica di TIO: scadenze, compiti, lavori in corso e quanto resta da incassare"></div>
+    </div>
   </section>
 
   <!-- la demo: una TIO in miniatura con dati inventati, che funziona nella pagina e non salva nulla -->
@@ -74,6 +106,16 @@
       <button type="button" class="demo-ricomincia" data-demo-ricomincia>Ricomincia da capo</button>
     </div>
     <p class="demo-nota">La demo vive in questa pagina: non salva e non invia nulla. Ricaricando o chiudendo la pagina riparte da zero.</p>
+  </section>
+
+  <section class="prova" aria-labelledby="titolo-prova">
+    <h2 id="titolo-prova"><span>Lo puoi verificare</span></h2>
+    <ul>
+      <li><b>Licenza MIT</b>il codice è pubblico su GitHub</li>
+      <li><b>Nessun server</b>l’archivio è un file sul tuo computer</li>
+      <li><b>22 capitoli</b>di guida, anche dentro l’app</li>
+      <li><b>0 cookie</b>e nessuna statistica su questa pagina</li>
+    </ul>
   </section>
 
   <section class="funzioni" id="funzioni" aria-labelledby="titolo-funzioni">

@@ -66,6 +66,9 @@ app.whenReady().then(async () => {
       check('tre installer distinti a ' + width + 'px', links.length === 3 && links.every(a => a.url.startsWith(prefix)) && new Set(links.map(a => a.url)).size === 3, links)
       await evaluate("document.querySelector('.installa-scarica [data-os=windows]').dispatchEvent(new FocusEvent('focus'))")
       check('istruzioni Windows a ' + width + 'px', await evaluate("document.querySelectorAll('.passo[data-os=windows]:not([hidden])').length===3&&document.querySelectorAll('.passo[data-os=mac]:not([hidden])').length===0"))
+      check('app visibile nel primo schermo a ' + width + 'px', await evaluate("document.querySelector('.vetrina-cornice').getBoundingClientRect().top<innerHeight*(innerWidth<761?1:.8)"), await evaluate("document.querySelector('.vetrina-cornice').getBoundingClientRect().top"))
+      const vetrina = await evaluate(`(async()=>{const s=[...document.querySelectorAll('.vetrina-schede [role=tab]')],img=document.querySelector('.vetrina-cornice img'),visti=new Set();for(const b of s){b.click();for(let i=0;i<60&&!img.src.endsWith(b.dataset.schermata);i++)await new Promise(r=>setTimeout(r,25));if(img.src.endsWith(b.dataset.schermata)&&img.naturalWidth>0&&img.alt===b.dataset.alt)visti.add(img.src)}const m=document.querySelector('[data-scarica]');m.querySelector('summary').click();const r=m.querySelector('.scarica-menu').getBoundingClientRect(),aperto=m.open&&r.left>=0&&r.right<=innerWidth;document.body.click();return {visti:visti.size,aperto,chiuso:!m.open}})()`)
+      check('schede delle schermate e menu «Scarica» a ' + width + 'px', vetrina.visti === 6 && vetrina.aperto && vetrina.chiuso, vetrina)
       for (const profile of ['professionista', 'ditta', 'avvocato']) {
         await evaluate(`document.querySelector('[data-pubblico] button[data-profilo="${profile}"]').click()`)
         check('profilo ' + profile + ' a ' + width + 'px', await evaluate(`[...document.querySelectorAll('.profilo-voce[data-profilo]:not([hidden])')].every(e=>e.dataset.profilo==='${profile}')`))
@@ -121,7 +124,10 @@ app.whenReady().then(async () => {
     const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8')
     const staticDownloads = html.match(/<a\b[^>]*data-scarica-file[^>]*>/g) || []
     check('HTML senza JavaScript: link reali e istruzioni Windows presenti', staticDownloads.length >= 3 && staticDownloads.every(tag => /href="https:\/\/github.com\/studio\/tio\/releases"/.test(tag)) && !/<[^>]*data-os="windows"[^>]*\bhidden\b/.test(html))
-    check('metadati social con URL assoluti', html.includes('https://studio.github.io/tio/img/panoramica-chiaro.webp') && html.includes('rel="canonical"'))
+    const png = fs.readFileSync(path.join(site, 'img/condivisione.png'))
+    check('metadati social con URL assoluti e immagine PNG 1200×630', html.includes('content="https://studio.github.io/tio/img/condivisione.png"') && html.includes('rel="canonical"') && html.includes('summary_large_image') && png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630)
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([^]*?)<\/script>/)[1])
+    check('dati strutturati, robots.txt e sitemap.xml', ld['@type'] === 'SoftwareApplication' && ld.offers.price === '0' && fs.readFileSync(path.join(site, 'robots.txt'), 'utf8').includes('https://studio.github.io/tio/sitemap.xml') && fs.readFileSync(path.join(site, 'sitemap.xml'), 'utf8').includes('<loc>https://studio.github.io/tio/guida/</loc>'))
     assert.throws(() => require('./prepare-site').prepare({ directory: site, repository: '../fuori' }))
     check('repository non valido rifiutato dal generatore', true)
   } catch (error) { check('esecuzione completa del test', false, error.stack) }

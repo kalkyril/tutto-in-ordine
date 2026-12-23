@@ -107,6 +107,43 @@ preparaDownload()
   }))
 })()
 
+/* ---------- primo schermo: «Scarica» propone il computer del visitatore; il menu si chiude con Esc o con un clic fuori ---------- */
+;(() => {
+  const menu = document.querySelector('[data-scarica]'); if (!menu) return
+  const nome = { mac: 'Scarica per Mac', windows: 'Scarica per Windows' }[sistema.os]
+  if (nome) menu.querySelector('[data-scarica-etichetta]').textContent = nome
+  if (sistema.os === 'windows') menu.querySelector('.scarica-menu').prepend(menu.querySelector('[data-scarica-file="windows"]'))
+  document.addEventListener('click', (ev) => { if (!menu.contains(ev.target)) menu.open = false })
+  menu.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus() } })
+})()
+
+/* ---------- le schermate dell'app: le schede cambiano l'immagine, che si scarica solo quando serve ---------- */
+;(() => {
+  const vetrina = document.querySelector('[data-vetrina]'); if (!vetrina) return
+  const elenco = vetrina.querySelector('[role=tablist]'), schede = tutti('[role=tab]', elenco), cornice = vetrina.querySelector('.vetrina-cornice'), img = cornice.querySelector('img')
+  elenco.hidden = false
+  cornice.setAttribute('role', 'tabpanel'); cornice.setAttribute('aria-labelledby', schede[0].id); cornice.tabIndex = 0
+  let richiesta = 0
+  const scegli = async (b) => {
+    const mia = ++richiesta
+    for (const s of schede) { s.setAttribute('aria-selected', String(s === b)); s.tabIndex = s === b ? 0 : -1 }
+    cornice.setAttribute('aria-labelledby', b.id)
+    const nuova = new Image(); nuova.src = b.dataset.schermata
+    cornice.classList.add('cambia')
+    await Promise.all([nuova.decode().catch(() => {}), new Promise((r) => setTimeout(r, riduciMovimento ? 0 : 200))])
+    if (mia !== richiesta) return // nel frattempo è stata scelta un'altra scheda
+    img.src = nuova.src; img.alt = b.dataset.alt; cornice.classList.remove('cambia')
+  }
+  schede.forEach((b, i) => {
+    b.addEventListener('click', () => scegli(b))
+    b.addEventListener('keydown', (ev) => {
+      const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: schede.length - 1 }[ev.key]
+      if (n === undefined) return
+      ev.preventDefault(); const altra = schede[(n + schede.length) % schede.length]; altra.focus(); scegli(altra)
+    })
+  })
+})()
+
 /* ---------- installare: i tre pulsanti sempre visibili; i passi sono quelli del sistema del visitatore e cambiano
    quando si indica (o si raggiunge da tastiera) il pulsante dell'altro sistema ---------- */
 ;(() => {
