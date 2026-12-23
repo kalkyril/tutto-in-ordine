@@ -117,3 +117,21 @@ try {
   }
   ok('due colonne solo per una parte del testo: Word, OpenDocument, RTF e HTML, testo completo e nell’ordine')
 }
+
+// 1.0.8, RTF: lo spazio dopo «{» è testo se non c'è un comando prima, e dopo una tabella lo stato «in tabella» va chiuso,
+// altrimenti il cambio di sezione finisce dentro la tabella e le due colonne si perdono (visto in WordCraft)
+{
+  const d4 = { titolo: 'RTF', colonne: 2, corpo: [
+    { tipo: 'p', runs: [{ t: 'Gentile ' }, { t: 'Rossi', b: true }, { t: ', la invito a ' }, { t: 'provvedere', u: true }, { t: '.' }] },
+    { tipo: 'table', intestazione: true, celle: [[[{ t: 'Voce' }]], [[{ t: 'Compenso' }]]] }] }
+  const r = genera('rtf', d4).toString('latin1')
+  assert.ok(!/\{ /.test(r), 'spazio in più all’inizio di un pezzo di testo')
+  assert.ok(r.includes('{Gentile }{\\b Rossi}{, la invito a }{\\ul provvedere}{.}'))
+  const dopoTabella = r.slice(r.lastIndexOf('\\row') + 4)
+  assert.ok(/^\\pard\s/.test(dopoTabella) && dopoTabella.includes('\\sect'), 'tabella non chiusa prima del cambio di sezione')
+  if (process.platform === 'darwin') {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tio-rtf-'))
+    try { const file = path.join(tmp, 'p.rtf'); fs.writeFileSync(file, r); assert.ok(execFileSync('textutil', ['-convert', 'txt', '-encoding', 'UTF-8', '-stdout', file], { encoding: 'utf8' }).startsWith('Gentile Rossi, la invito a provvedere.\n')) } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+  }
+  ok('RTF: nessuno spazio in più nel testo, tabella chiusa prima del cambio di colonne')
+}

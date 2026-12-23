@@ -318,7 +318,8 @@ function rtf(d) {
   // tabella dei colori: testo ed evidenziatore usano un indice (1 = primo colore usato)
   const colori = []
   const indice = (hex) => { if (!hex) return 0; let i = colori.indexOf(hex); if (i < 0) { colori.push(hex); i = colori.length - 1 } return i + 1 }
-  const run = (r, pt) => { const size = r.pt || pt; return `{${r.b ? '\\b' : ''}${r.i ? '\\i' : ''}${r.u ? R_SOTTOLINEATURA[r.us] || '\\ul' : ''}${r.u && r.uc ? `\\ulc${indice(r.uc)}` : ''}${r.s ? '\\strike' : ''}${size ? `\\fs${Math.round(size * 2)}` : ''}${r.c ? `\\cf${indice(r.c)}` : ''}${r.hl ? `\\highlight${indice(r.hl)}\\chcbpat${indice(r.hl)}` : ''} ${rtfTesto(r.t)}}` }
+  // lo spazio separa l'ultimo comando dal testo: senza comandi sarebbe un carattere in più nel documento
+  const run = (r, pt) => { const size = r.pt || pt; const comandi = `${r.b ? '\\b' : ''}${r.i ? '\\i' : ''}${r.u ? R_SOTTOLINEATURA[r.us] || '\\ul' : ''}${r.u && r.uc ? `\\ulc${indice(r.uc)}` : ''}${r.s ? '\\strike' : ''}${size ? `\\fs${Math.round(size * 2)}` : ''}${r.c ? `\\cf${indice(r.c)}` : ''}${r.hl ? `\\highlight${indice(r.hl)}\\chcbpat${indice(r.hl)}` : ''}`; return `{${comandi}${comandi ? ' ' : ''}${rtfTesto(r.t)}}` }
   const img = (im) => `{\\pard${R_ALLINEA[im.allineamento]}{\\pict\\pngblip\\picwgoal${Math.round(im.larghezza * 15)}\\pichgoal${Math.round(im.altezza * 15)} ${im.png.toString('hex')}}\\par}`
   const vuoto = (mm, extra = '') => `{\\pard${extra}\\sa0\\sl-${Math.max(20, tw(mm))}\\slmult0\\fs2 \\par}`
   const riga = (r) => `{\\pard${R_ALLINEA[r.allineamento]}\\sa0\\sl${Math.round(INTERLINEA_RIGHE * 240)}\\slmult1${run({ t: r.testo, b: r.grassetto, i: r.corsivo, u: r.sottolineato }, DIM_PT[r.dimensione])}\\par}`
@@ -332,7 +333,8 @@ function rtf(d) {
     if (b.tipo === 'table') {
       const col = Math.floor(tw(larghezzaColonna(d, colonne)) / b.colonneTabella)
       const bordi = '\\clbrdrt\\brdrs\\brdrw10\\clbrdrl\\brdrs\\brdrw10\\clbrdrb\\brdrs\\brdrw10\\clbrdrr\\brdrs\\brdrw10'
-      return b.celle.map((r, i) => `\\trowd\\trgaph85${i === 0 && b.intestazione ? '\\trhdr' : ''}${r.map((_, k) => `${bordi}\\cellx${col * (k + 1)}`).join('')}\n${r.map((c) => `\\pard\\intbl\\ql ${c.map((x) => run(i === 0 && b.intestazione ? { ...x, b: true } : x)).join('')}\\cell`).join('')}\\row`).join('\n') + '\n' + vuoto(spaziPt('table', d.corpoPt)[1] * 0.3528)
+      // \\pard dopo l'ultima riga chiude la tabella: senza, un cambio di sezione resterebbe dentro la tabella
+      return b.celle.map((r, i) => `\\trowd\\trgaph85${i === 0 && b.intestazione ? '\\trhdr' : ''}${r.map((_, k) => `${bordi}\\cellx${col * (k + 1)}`).join('')}\n${r.map((c) => `\\pard\\intbl\\ql ${c.map((x) => run(i === 0 && b.intestazione ? { ...x, b: true } : x)).join('')}\\cell`).join('')}\\row`).join('\n') + '\\pard\n' + vuoto(spaziPt('table', d.corpoPt)[1] * 0.3528)
     }
     const pt = titoloPt(b.tipo, d.corpoPt)
     const prefisso = b.tipo === 'ul' ? '\\bullet\\tab ' : b.tipo === 'ol' ? `${++n}.\\tab ` : ''
