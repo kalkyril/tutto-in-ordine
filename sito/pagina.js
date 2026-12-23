@@ -117,31 +117,27 @@ preparaDownload()
   menu.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus() } })
 })()
 
-/* ---------- le schermate dell'app: le schede cambiano l'immagine, che si scarica solo quando serve ---------- */
+/* ---------- le funzioni: una per volta, con le schede; l'immagine si scarica quando la scheda si apre ---------- */
 ;(() => {
   const vetrina = document.querySelector('[data-vetrina]'); if (!vetrina) return
-  const elenco = vetrina.querySelector('[role=tablist]'), schede = tutti('[role=tab]', elenco), cornice = vetrina.querySelector('.vetrina-cornice'), img = cornice.querySelector('img')
-  elenco.hidden = false
-  cornice.setAttribute('role', 'tabpanel'); cornice.setAttribute('aria-labelledby', schede[0].id); cornice.tabIndex = 0
-  let richiesta = 0
-  const scegli = async (b) => {
-    const mia = ++richiesta
-    for (const s of schede) { s.setAttribute('aria-selected', String(s === b)); s.tabIndex = s === b ? 0 : -1 }
-    cornice.setAttribute('aria-labelledby', b.id)
-    const nuova = new Image(); nuova.src = b.dataset.schermata
-    cornice.classList.add('cambia')
-    await Promise.all([nuova.decode().catch(() => {}), new Promise((r) => setTimeout(r, riduciMovimento ? 0 : 200))])
-    if (mia !== richiesta) return // nel frattempo è stata scelta un'altra scheda
-    img.src = nuova.src; img.alt = b.dataset.alt; cornice.classList.remove('cambia')
-  }
+  const elenco = vetrina.querySelector('[role=tablist]'), pannelli = tutti('[data-scheda]', vetrina)
+  const schede = pannelli.map((p) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.id = `scheda-${p.id}`; b.textContent = p.dataset.scheda
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', p.id)
+    p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', b.id)
+    return b
+  })
+  const scegli = (n) => schede.forEach((b, i) => { b.setAttribute('aria-selected', String(i === n)); b.tabIndex = i === n ? 0 : -1; pannelli[i].hidden = i !== n })
   schede.forEach((b, i) => {
-    b.addEventListener('click', () => scegli(b))
+    b.addEventListener('click', () => scegli(i))
     b.addEventListener('keydown', (ev) => {
       const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: schede.length - 1 }[ev.key]
       if (n === undefined) return
-      ev.preventDefault(); const altra = schede[(n + schede.length) % schede.length]; altra.focus(); scegli(altra)
+      ev.preventDefault(); const altra = (n + schede.length) % schede.length; schede[altra].focus(); scegli(altra)
     })
   })
+  elenco.append(...schede); elenco.hidden = false; scegli(0)
 })()
 
 /* ---------- installare: i tre pulsanti sempre visibili; i passi sono quelli del sistema del visitatore e cambiano

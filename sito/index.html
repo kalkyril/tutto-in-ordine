@@ -64,18 +64,7 @@
       <a class="pulsante secondario" href="#demo">Prova la demo</a>
     </div>
     <p class="eroe-nota" data-nota-download>macOS 13 o successivo, Windows 10 e 11</p>
-    <!-- schermate vere dell'app con dati inventati; senza JavaScript resta la prima, senza schede -->
-    <div class="vetrina" data-vetrina>
-      <div class="vetrina-schede" role="tablist" aria-label="Schermate di TIO" hidden>
-        <button type="button" role="tab" id="scheda-panoramica" aria-controls="schermata" aria-selected="true" data-schermata="img/funzione-panoramica.webp" data-alt="La Panoramica di TIO: scadenze, compiti, lavori in corso e quanto resta da incassare">Panoramica</button>
-        <button type="button" role="tab" id="scheda-pratiche" aria-controls="schermata" aria-selected="false" tabindex="-1" data-schermata="img/funzione-lavoro.webp" data-alt="Una commessa aperta in TIO, con dettagli, scadenze, compiti e cronologia">Pratiche</button>
-        <button type="button" role="tab" id="scheda-agenda" aria-controls="schermata" aria-selected="false" tabindex="-1" data-schermata="img/funzione-agenda.webp" data-alt="L’agenda di TIO con gli impegni della settimana">Agenda</button>
-        <button type="button" role="tab" id="scheda-fatture" aria-controls="schermata" aria-selected="false" tabindex="-1" data-schermata="img/funzione-fatture.webp" data-alt="I pagamenti in TIO: preventivi, fatture e quanto è già incassato">Fatture</button>
-        <button type="button" role="tab" id="scheda-budget" aria-controls="schermata" aria-selected="false" tabindex="-1" data-schermata="img/funzione-budget.webp" data-alt="Il Budget di TIO con il saldo dei conti e la previsione a dodici mesi">Budget</button>
-        <button type="button" role="tab" id="scheda-strumenti" aria-controls="schermata" aria-selected="false" tabindex="-1" data-schermata="img/strumento-pdf.webp" data-alt="L’Editor PDF di TIO con le miniature delle pagine">Strumenti</button>
-      </div>
-      <div class="vetrina-cornice" id="schermata"><img src="img/funzione-panoramica.webp" width="1600" height="1012" fetchpriority="high" alt="La Panoramica di TIO: scadenze, compiti, lavori in corso e quanto resta da incassare"></div>
-    </div>
+    <a class="eroe-giu" href="#demo" aria-label="Scorri fino alla demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg></a>
   </section>
 
   <!-- la demo: una TIO in miniatura con dati inventati, che funziona nella pagina e non salva nulla -->
@@ -141,31 +130,39 @@
       <span class="confronto-etichetta destra" aria-hidden="true">Con TIO</span>
       <span class="confronto-maniglia" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6zM15 6l6 6-6 6z"/></svg></span>
     </div>
+  </section>
+
+  <!-- senza JavaScript le sei funzioni restano una sotto l'altra; con JavaScript se ne vede una per volta -->
+  <section class="schermate" aria-labelledby="titolo-schermate">
+    <h2 id="titolo-schermate">Guardala da vicino.</h2>
+    <div class="vetrina" data-vetrina>
+    <div class="vetrina-schede" role="tablist" aria-label="Funzioni di TIO" hidden></div>
     <div class="funz-righe">
-      <article class="funz-riga">
+      <article class="funz-riga" id="funzione-panoramica" data-scheda="Panoramica">
         <div><h3>Apri e sai cosa c’è da fare.</h3><p>Impegni di oggi, compiti, lavori in corso e quanto resta da incassare. Ogni pratica ha colore, stato e priorità: alta, media o bassa a colpo d’occhio.</p></div>
         <a class="foto-grande" href="img/funzione-panoramica.webp" aria-label="La Panoramica di TIO con impegni, compiti e lavori in corso: apri l’immagine a grandezza piena"><img src="img/funzione-panoramica.webp" width="1600" height="1000" loading="lazy" alt="La Panoramica di TIO con impegni, compiti e lavori in corso"></a>
       </article>
-      <article class="funz-riga">
+      <article class="funz-riga" id="funzione-agenda" data-scheda="Agenda">
         <div><h3>Un’agenda che ti avvisa.</h3><p>Scadenze e appuntamenti con uno o più avvisi, anche a finestra chiusa. Gli impegni del tuo provider calendario compaiono accanto ai tuoi, in sola lettura.</p></div>
         <a class="foto-grande" href="img/funzione-agenda.webp" aria-label="L’agenda di TIO nella vista mensile: apri l’immagine a grandezza piena"><img src="img/funzione-agenda.webp" width="1600" height="1000" loading="lazy" alt="L’agenda di TIO nella vista mensile"></a>
       </article>
-      <article class="funz-riga">
+      <article class="funz-riga" id="funzione-fatture" data-scheda="Fatture">
         <div><h3>Preventivi, fatture, pagamenti.</h3><p>PDF con la tua intestazione, IVA, bollo e cassa già calcolati, e il file XML FatturaPA per il tuo canale verso lo SdI. Lo scadenzario mostra entrate e uscite mese per mese.</p></div>
         <a class="foto-grande" href="img/funzione-fatture.webp" aria-label="Un documento di vendita in TIO: apri l’immagine a grandezza piena"><img src="img/funzione-fatture.webp" width="1600" height="1000" loading="lazy" alt="Un documento di vendita in TIO"></a>
       </article>
-      <article class="funz-riga">
+      <article class="funz-riga" id="funzione-budget" data-scheda="Budget">
         <div><h3>Sai quanto puoi spendere.</h3><p>Saldo reale dei conti, previsione di cassa a dodici mesi, budget per categoria e per lavoro, rate, indicatori e quanto mettere da parte per le tasse. Legge le fatture del tuo servizio di fatturazione senza toccarlo e prepara il pacchetto per il commercialista.</p></div>
         <a class="foto-grande" href="img/funzione-budget.webp" aria-label="Il Budget di TIO con il saldo dei conti, le tasse da mettere da parte e il saldo previsto per dodici mesi: apri l’immagine a grandezza piena"><img src="img/funzione-budget.webp" width="1600" height="1012" loading="lazy" alt="Il Budget di TIO con il saldo dei conti, le tasse da mettere da parte e il saldo previsto per dodici mesi"></a>
       </article>
-      <article class="funz-riga">
+      <article class="funz-riga" id="funzione-documenti" data-scheda="Documenti">
         <div><h3>Documenti già compilati.</h3><p>Modelli tuoi o pronti, con intestazione e piè di pagina; cliente, indirizzo e oggetto si scrivono da soli. Salvi in Word, PDF e altri formati, nella cartella del lavoro.</p></div>
         <a class="foto-grande" href="img/strumento-editor.webp" aria-label="L’editor dei documenti di TIO: apri l’immagine a grandezza piena"><img src="img/strumento-editor.webp" width="1600" height="1000" loading="lazy" alt="L’editor dei documenti di TIO"></a>
       </article>
-      <article class="funz-riga">
+      <article class="funz-riga" id="funzione-pdf" data-scheda="PDF">
         <div><h3>I PDF, senza servizi online.</h3><p>Comprimi gli allegati per la PEC, unisci e dividi, riordina e ruota le pagine, scrivi una nota, evidenzia, firma e numera. Tutto sul tuo computer, anche con i PDF protetti.</p></div>
         <a class="foto-grande" href="img/strumento-pdf.webp" aria-label="L’Editor PDF di TIO con le miniature delle pagine e una pagina aperta: apri l’immagine a grandezza piena"><img src="img/strumento-pdf.webp" width="1600" height="1012" loading="lazy" alt="L’Editor PDF di TIO con le miniature delle pagine e una pagina aperta"></a>
       </article>
+    </div>
     </div>
     <ul class="funz-griglia">
       <li><h3>Anonimizza</h3><p>Toglie nomi e dati personali prima di condividere un testo o darlo a un’IA; poi li rimette al loro posto.</p></li>
