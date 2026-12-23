@@ -8,7 +8,7 @@
 Pratiche, agenda con avvisi, preventivi e fatture, documenti e anonimizzazione: tutto sul tuo computer.<br>
 Senza account, senza abbonamenti, senza pubblicità. Open source.
 
-**[Scarica TIO](https://github.com/kalkyril/tutto-in-ordine/releases/latest)** · [Sito](https://kalkyril.github.io/tutto-in-ordine/) · [Guida](https://kalkyril.github.io/tutto-in-ordine/guida/) · [Cosa fa](#cosa-fa) · [Installare](#installare) · [Privacy](PRIVACY.md)
+**[Scarica TIO](https://github.com/kalkyril/tutto-in-ordine/releases/latest)** · [Sito](https://tuttoinordine.github.io/) · [Guida](https://tuttoinordine.github.io/guida/) · [Cosa fa](#cosa-fa) · [Installare](#installare) · [Privacy](PRIVACY.md)
 
 <br>
 
@@ -60,7 +60,7 @@ Senza account, senza abbonamenti, senza pubblicità. Open source.
 | Compensi con i parametri del DM 55/2014 e del DM 147/2022 | Cassa o rivalsa INPS configurabili | Costi, fornitori e voci da pagare |
 | Cassa Forense, conflitto di interessi, pratiche dal calendario | Scadenze fiscali e INPS gestione separata | INPS artigiani e commercianti, diritto camerale |
 
-Il quadro completo è nella [guida](https://kalkyril.github.io/tutto-in-ordine/guida/) e nell’[elenco delle funzioni](#tutte-le-funzioni).
+Il quadro completo è nella [guida](https://tuttoinordine.github.io/guida/) e nell’[elenco delle funzioni](#tutte-le-funzioni).
 
 ## Scaricare
 
@@ -131,13 +131,13 @@ Scegli **Studio legale**, **Libero professionista** oppure **Ditta individuale**
 
 ## La guida
 
-TIO include una guida completa in 22 capitoli, dall’installazione al glossario, con ricerca e versione da stampare. Si apre anche senza internet da **Aiuto › Guida di TIO** (tasto **F1**), dai comandi rapidi o da *Impostazioni › Backup e sicurezza*, ed è online sul [sito](https://kalkyril.github.io/tutto-in-ordine/guida/).
+TIO include una guida completa in 22 capitoli, dall’installazione al glossario, con ricerca e versione da stampare. Si apre anche senza internet da **Aiuto › Guida di TIO** (tasto **F1**), dai comandi rapidi o da *Impostazioni › Backup e sicurezza*, ed è online sul [sito](https://tuttoinordine.github.io/guida/).
 
 ## Aggiornare e disinstallare
 
 Scarica la nuova versione e installala **sopra** quella che hai, senza disinstallare: pratiche, impostazioni e backup restano. Prima conviene fare un backup.
 
-Dalla versione 1.0.1 TIO controlla una volta al giorno se c’è una versione nuova e, quando c’è, mostra il riquadro **«Aggiornamento»** accanto a «Cerca nell’archivio…». Il controllo chiede a GitHub soltanto il numero dell’ultima versione e non invia dati dell’archivio. L’aggiornamento resta **manuale**: TIO non scarica e non installa nulla da solo, apre la pagina di download e la nuova versione la installi tu. Il controllo si spegne in *Impostazioni › Backup e sicurezza › Aggiornamenti*. Chi usa ancora la 1.0.0 e non aveva attivato il controllo trova la 1.0.1 sul [sito](https://kalkyril.github.io/tutto-in-ordine/) o nelle [Release](https://github.com/kalkyril/tutto-in-ordine/releases).
+Dalla versione 1.0.1 TIO controlla una volta al giorno se c’è una versione nuova e, quando c’è, mostra il riquadro **«Aggiornamento»** accanto a «Cerca nell’archivio…». Il controllo chiede a GitHub soltanto il numero dell’ultima versione e non invia dati dell’archivio. L’aggiornamento resta **manuale**: TIO non scarica e non installa nulla da solo, apre la pagina di download e la nuova versione la installi tu. Il controllo si spegne in *Impostazioni › Backup e sicurezza › Aggiornamenti*. Chi usa ancora la 1.0.0 e non aveva attivato il controllo trova la 1.0.1 sul [sito](https://tuttoinordine.github.io/) o nelle [Release](https://github.com/kalkyril/tutto-in-ordine/releases).
 
 Per disinstallare: sul Mac trascina TIO da Applicazioni nel Cestino; su Windows *Impostazioni › App › App installate › TIO › Disinstalla*. I tuoi dati restano: per eliminarli del tutto, dopo aver salvato ciò che ti serve, cancella anche queste cartelle (l’archivio si apre da *Impostazioni › Backup e sicurezza › Apri cartella dati*).
 

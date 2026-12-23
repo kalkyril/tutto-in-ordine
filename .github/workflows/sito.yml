@@ -1,11 +1,13 @@
-# Pubblica la pagina di download (cartella sito/) su GitHub Pages.
+# Prova il sito (cartella sito/) e pubblica sul vecchio indirizzo kalkyril.github.io/tutto-in-ordine/ il rimando al nuovo.
+# Il sito vero esce su https://tuttoinordine.github.io/ dal repository tuttoinordine/tuttoinordine.github.io,
+# che ogni notte prende sito/ e guida/ da qui (subito: Actions › Sito › Run workflow in quel repository).
 # Da attivare una volta in Settings › Pages › Source: «GitHub Actions».
 name: Pagina di download
 
 on:
   push:
     branches: [main]
-    paths: ['sito/**', 'guida/**', 'scripts/prepare-site.js', 'scripts/test-sito.js', 'package.json', 'package-lock.json', '.github/workflows/sito.yml']
+    paths: ['sito/**', 'guida/**', 'rinvio/**', 'scripts/prepare-site.js', 'scripts/test-sito.js', 'package.json', 'package-lock.json', '.github/workflows/sito.yml']
   workflow_dispatch:
 
 permissions:
@@ -34,15 +36,10 @@ jobs:
         run: sudo chown root:root node_modules/electron/dist/chrome-sandbox && sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - name: Download, layout e accessibilità del sito
         run: xvfb-run -a npm run test:sito
-      - id: pages
-        uses: actions/configure-pages@v6
-      - name: Link statici e metadati del sito
-        run: npm run prepare:sito
-        env:
-          TIO_SITE_URL: ${{ steps.pages.outputs.base_url }}
-      # la guida dell'app, la stessa inclusa nell'installer, anche online: <sito>/guida/
-      - run: cp -R guida sito/guida
+      - uses: actions/configure-pages@v6
+      # il vecchio indirizzo rimanda al nuovo: home, guida e qualsiasi altra pagina (404.html)
+      - run: mkdir -p rinvio/guida && cp rinvio/index.html rinvio/guida/index.html && cp rinvio/index.html rinvio/404.html
       - uses: actions/upload-pages-artifact@v5
-        with: { path: sito }
+        with: { path: rinvio }
       - id: deploy
         uses: actions/deploy-pages@v5
