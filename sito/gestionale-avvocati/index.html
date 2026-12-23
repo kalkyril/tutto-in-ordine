@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestionale per avvocati gratuito, sul tuo computer — TIO</title>
+<meta name="description" content="Pratiche con ruolo e giudice, udienze, termini con sospensione feriale, parcelle con i parametri forensi. Gratis e open source: i dati dello studio restano sul tuo computer.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Gestionale per avvocati gratuito, sul tuo computer — TIO">
+<meta property="og:description" content="Pratiche con ruolo e giudice, udienze, termini con sospensione feriale, parcelle con i parametri forensi. Gratis e open source: i dati dello studio restano sul tuo computer.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="it_IT">
+<meta property="og:site_name" content="TIO — Tutto In Ordine">
+<meta property="og:image" content="../img/condivisione.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TIO, Tutto In Ordine: il tuo lavoro, sul tuo computer. La Panoramica dell’app.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/favicon.png" type="image/png">
+<link rel="preload" href="../font/literata-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../stile.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"it","mainEntity":[{"@type":"Question","name":"Deposita gli atti nel processo telematico?","acceptedAnswer":{"@type":"Answer","text":"No. TIO non è un redattore atti e non si collega ai servizi telematici della giustizia: per depositare e consultare i fascicoli continui a usare il tuo strumento. In TIO tieni pratiche, scadenze, documenti e parcelle."}},{"@type":"Question","name":"Posso fidarmi del calcolo dei termini?","acceptedAnswer":{"@type":"Answer","text":"Usalo come aiuto, non come garanzia. La funzione è sperimentale: mostra ogni passaggio del conteggio, così puoi controllarlo. Non considera la festa del santo patrono né i termini speciali di singole materie. Verifica sempre sul caso concreto."}},{"@type":"Question","name":"Quali parametri forensi usa?","acceptedAnswer":{"@type":"Answer","text":"Le tabelle del DM 55/2014 aggiornate dal DM 147/2022, con fasi, valori minimi, medi e massimi, aumenti e riduzioni. Il risultato è un’ipotesi di compenso da verificare."}},{"@type":"Question","name":"Invia la fattura elettronica?","acceptedAnswer":{"@type":"Answer","text":"No. Prepara il file XML FatturaPA con spese generali, CPA, IVA e ritenuta. L’invio allo SdI e la conservazione restano al tuo canale o al commercialista."}},{"@type":"Question","name":"Posso portare le pratiche dal mio gestionale?","acceptedAnswer":{"@type":"Answer","text":"Se il tuo gestionale esporta l’elenco in Excel o CSV, sì: TIO riconosce cliente, controparte, autorità, ruolo e giudice e mostra un’anteprima. I documenti non si importano da lì: restano nelle loro cartelle, che puoi collegare alle pratiche."}},{"@type":"Question","name":"Possono usarlo più colleghi insieme?","acceptedAnswer":{"@type":"Answer","text":"No. Oggi TIO è per una persona su un computer."}}]}
+</script>
+<script src="../config.js"></script>
+<script defer src="../pagina.js"></script>
+</head>
+<body>
+<a class="salta" href="#contenuto">Vai al contenuto</a>
+<header class="barra" data-barra>
+  <div class="barra-pillola">
+  <a class="barra-marchio" href="../" aria-label="TIO, pagina principale"><img src="../img/icona.png" width="30" height="30" alt="">TIO</a>
+  <nav class="barra-voci" aria-label="Sezioni">
+    <a href="#pratiche">Pratiche</a>
+    <a href="#termini">Termini</a>
+    <a href="#parcelle">Parcelle</a>
+    <a href="#domande">Domande</a>
+    <a href="../#demo">Demo</a>
+  </nav>
+  <div class="barra-azioni">
+    <a class="barra-github" href="../#installare" data-github=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    <a class="barra-scarica" href="../#installare">Scarica</a>
+  </div>
+  </div>
+</header>
+
+<main id="contenuto">
+
+  <section class="eroe" aria-labelledby="titolo-eroe">
+    <p class="eroe-pillola">Gestionale gratuito per avvocati</p>
+    <h1 id="titolo-eroe">Il tuo studio, <em>in ordine.</em></h1>
+    <p class="eroe-testo">Pratiche, udienze, termini e parcelle in un’app sola. I dati dei tuoi clienti restano sul tuo computer.</p>
+    <div class="eroe-azioni">
+      <details class="scarica" data-scarica>
+        <summary class="pulsante"><span data-scarica-etichetta>Scarica TIO</span></summary>
+        <div class="scarica-menu">
+        <a class="scarica-voce" href="../#installare" data-scarica-os="mac" data-scarica-file="macArm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>Mac Apple Silicon</a>
+        <a class="scarica-voce" href="../#installare" data-scarica-os="mac" data-scarica-file="macIntel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>Mac Intel</a>
+        <a class="scarica-voce" href="../#installare" data-scarica-os="windows" data-scarica-file="windows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.6 10.3 4.6v6.9H3zM11.3 4.45 21 3v8.5h-9.7zM3 12.5h7.3v6.9L3 18.4zM11.3 12.5H21V21l-9.7-1.45z"/></svg>Windows</a>
+          <p>Mac: menu Apple › Informazioni su questo Mac dice se il chip è Apple o Intel.</p>
+        </div>
+      </details>
+      <a class="pulsante secondario" href="../#demo">Prova la demo</a>
+    </div>
+    <p class="eroe-nota">macOS 13 o successivo, Windows 10 e 11</p>
+    <a class="eroe-giu" href="#pratiche" aria-label="Scorri fino alle pratiche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg></a>
+  </section>
+
+  <section class="tema" id="pratiche" aria-labelledby="titolo-pratiche">
+    <h2 id="titolo-pratiche">Tutta la causa in una pagina.</h2>
+    <p class="sezione-sotto">Parti, autorità, numero di ruolo e giudice, con udienze, compiti, documenti e parcelle. Se un cliente è controparte in un’altra pratica, TIO te lo segnala.</p>
+    <a class="foto-grande" href="../img/avvocati-pratica.webp" aria-label="Una pratica in TIO con cliente, controparte, tribunale, numero di ruolo, giudice e prossime scadenze: apri l’immagine a grandezza piena"><img src="../img/avvocati-pratica.webp" width="1600" height="1012" loading="lazy" alt="Una pratica in TIO con cliente, controparte, tribunale, numero di ruolo, giudice e prossime scadenze"></a>
+  </section>
+
+  <section class="tema tenue" id="termini" aria-labelledby="titolo-termini">
+    <h2 id="titolo-termini">Il termine, con il conteggio in vista.</h2>
+    <p class="sezione-sotto">In avanti dalla notifica o a ritroso dall’udienza, con sospensione feriale e festivi. È un calcolo indicativo: vedi ogni passaggio, lo controlli e ne fai una scadenza con avviso.</p>
+    <a class="foto-grande" href="../img/avvocati-termini.webp" aria-label="Il calcolo del termine breve per l’appello in TIO, con la sospensione feriale spiegata passo per passo: apri l’immagine a grandezza piena"><img src="../img/avvocati-termini.webp" width="1600" height="1012" loading="lazy" alt="Il calcolo del termine breve per l’appello in TIO, con la sospensione feriale spiegata passo per passo"></a>
+  </section>
+
+  <section class="tema" id="parcelle" aria-labelledby="titolo-parcelle">
+    <h2 id="titolo-parcelle">La parcella, con i parametri già dentro.</h2>
+    <p class="sezione-sotto">Scegli competenza, scaglione e fasi: TIO propone il compenso e aggiunge spese generali, CPA, IVA e ritenuta. Poi salvi il PDF o il file XML.</p>
+    <a class="foto-grande" href="../img/avvocati-compensi.webp" aria-label="Una parcella in TIO con il compenso calcolato per fasi secondo i parametri forensi: apri l’immagine a grandezza piena"><img src="../img/avvocati-compensi.webp" width="1600" height="1012" loading="lazy" alt="Una parcella in TIO con il compenso calcolato per fasi secondo i parametri forensi"></a>
+  </section>
+
+  <section class="altro" aria-labelledby="titolo-altro">
+    <h2 id="titolo-altro">E nel resto della giornata.</h2>
+    <ul class="funz-griglia">
+      <li><h3>Esito dell’udienza</h3><p>Annoti l’esito e fissi il rinvio, che diventa una nuova udienza in agenda.</p></li>
+      <li><h3>Procura e preventivo</h3><p>Modelli pronti, compilati con i dati della pratica: procura alle liti, incarico, diffida, delega.</p></li>
+      <li><h3>Allegati per la PEC</h3><p>Comprimi, unisci e numeri i PDF senza caricarli su servizi online.</p></li>
+      <li><h3>Anonimizza</h3><p>Toglie nomi e dati personali da un atto prima di condividerlo.</p></li>
+    </ul>
+  </section>
+
+  <section class="domande" id="domande" aria-labelledby="titolo-domande">
+    <h2 id="titolo-domande">Domande.</h2>
+    <div class="domande-elenco">
+      <details><summary>Deposita gli atti nel processo telematico?</summary><p>No. TIO non è un redattore atti e non si collega ai servizi telematici della giustizia: per depositare e consultare i fascicoli continui a usare il tuo strumento. In TIO tieni pratiche, scadenze, documenti e parcelle.</p></details>
+      <details><summary>Posso fidarmi del calcolo dei termini?</summary><p>Usalo come aiuto, non come garanzia. La funzione è sperimentale: mostra ogni passaggio del conteggio, così puoi controllarlo. Non considera la festa del santo patrono né i termini speciali di singole materie. Verifica sempre sul caso concreto.</p></details>
+      <details><summary>Quali parametri forensi usa?</summary><p>Le tabelle del DM 55/2014 aggiornate dal DM 147/2022, con fasi, valori minimi, medi e massimi, aumenti e riduzioni. Il risultato è un’ipotesi di compenso da verificare.</p></details>
+      <details><summary>Invia la fattura elettronica?</summary><p>No. Prepara il file XML FatturaPA con spese generali, CPA, IVA e ritenuta. L’invio allo SdI e la conservazione restano al tuo canale o al commercialista.</p></details>
+      <details><summary>Posso portare le pratiche dal mio gestionale?</summary><p>Se il tuo gestionale esporta l’elenco in Excel o CSV, sì: TIO riconosce cliente, controparte, autorità, ruolo e giudice e mostra un’anteprima. I documenti non si importano da lì: restano nelle loro cartelle, che puoi collegare alle pratiche.</p></details>
+      <details><summary>Possono usarlo più colleghi insieme?</summary><p>No. Oggi TIO è per una persona su un computer.</p></details>
+    </div>
+    <p class="domande-altro"><a class="collegamento" href="../guida/">Tutto il resto è nella guida</a></p>
+  </section>
+
+  <section class="chiusura" aria-labelledby="titolo-chiusura">
+    <h2 id="titolo-chiusura">Provalo con una pratica.</h2>
+    <div class="eroe-azioni">
+      <a class="pulsante" href="../#installare">Scarica TIO gratis</a>
+      <a class="pulsante secondario" href="../">Scopri tutto TIO</a>
+    </div>
+  </section>
+</main>
+
+<footer class="piede">
+  <span>TIO — Tutto In Ordine, gratuito e open source</span>
+  <nav aria-label="Collegamenti del progetto">
+    <a class="collegamento" href="../guida/">Guida</a>
+    <a class="collegamento" href="../#installare" data-github="">Codice su GitHub</a>
+    <a class="collegamento" href="../#dati" data-github="blob/main/PRIVACY.md">Privacy</a>
+    <a class="collegamento" href="../#domande" data-github="blob/main/LICENSE">Licenza MIT</a>
+    <a class="collegamento" href="../#installare" data-github="blob/main/CHANGELOG.md">Novità</a>
+  </nav>
+  <p class="piede-note">Questa pagina non usa cookie né statistiche. È ospitata su GitHub Pages e chiede a GitHub soltanto l’ultima versione disponibile: come ogni sito, GitHub riceve l’indirizzo IP del visitatore. Titoli in Literata, licenza OFL. Apple, Mac e macOS sono marchi di Apple Inc.; Windows è un marchio di Microsoft Corporation. TIO è un progetto indipendente, non affiliato né approvato da queste aziende.</p>
+</footer>
+</body>
+</html>
